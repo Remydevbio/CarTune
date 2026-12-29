@@ -1,5 +1,6 @@
 import { clamp, lerp } from './rng.js';
 import { SURF, SURFS } from './surfaces.js';
+import { kindOf, muOf } from './arcade.js';
 
 /** The racing line: offsets from the middle of the road (right is positive) that open the bends as far as the road allows. */
 export function racingLine(track, margin = 1.35) {
@@ -17,7 +18,7 @@ export function racingLine(track, margin = 1.35) {
 }
 /** Speed a car can carry everywhere along the line. */
 export function speeds(track, line, p, skill = 1) {
-  const { n, closed } = track, v = new Float64Array(n), ty = p.tyre, mass = p.kg, hold = (i) => { const sf = SURF[SURFS[track.surf[i]]], lo = Math.min(1, sf.loose * 1.4), g = sf === SURF.ice ? ty.ice : sf.fx === 'snow' ? ty.snow : sf === SURF.wet && ty.wet ? ty.wet : lerp(ty.firm, ty.loose, lo); return sf.mu * Math.min(p.gripF, p.gripR) * (g / ty.firm); }, mu = new Float64Array(n); for (let i = 0; i < n; i++) mu[i] = hold(i);
+  const { n, closed } = track, v = new Float64Array(n), ty = p.tyre, mass = p.kg, hold = (i) => { const sf = SURF[SURFS[track.surf[i]]]; return muOf(sf, p.arc) * Math.min(p.gripF, p.gripR) * kindOf(sf, ty, p.arc); }, mu = new Float64Array(n); for (let i = 0; i < n; i++) mu[i] = hold(i);
   const df = 0.6 * 1.9 * (p.dfF + p.dfR) / mass; for (let i = 0; i < n; i++) { const k = Math.abs(line.k[i]), m = mu[i] * skill * 0.97, lean = Math.sin(track.bank[i]) * Math.sign(-line.k[i] * 1) * -1, g = 9.81 * (m + Math.max(-0.05, lean * 0.8)) + (track.kv[i] > 0 ? 0 : 0); const den = k - m * df; let c = den > 1e-5 ? Math.sqrt(g / den) : 99; if (track.kv[i] < -0.002) c = Math.min(c, Math.sqrt((9.81 * 0.95) / -track.kv[i])); v[i] = Math.min(c, p.vTop * 0.97); }
   const loops = closed ? 2 : 1, a = (i, s) => { const used = Math.min(1, (s * s * Math.abs(line.k[i])) / (9.81 * mu[i] * skill + 1e-6)); return Math.sqrt(Math.max(0.04, 1 - used * used)); };
   for (let r = 0; r < loops; r++) for (let i = n - 1; i >= 0; i--) { const j = closed ? (i + 1) % n : Math.min(n - 1, i + 1), s = v[j], dec = 9.81 * mu[i] * skill * 0.86 * a(i, s) + (0.6 * p.cda * s * s) / mass + 9.81 * track.T[i * 3 + 1]; v[i] = Math.min(v[i], Math.sqrt(s * s + 2 * Math.max(0.5, dec))); }

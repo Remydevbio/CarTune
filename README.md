@@ -1,15 +1,23 @@
 # CarTune
 
-A car game for the browser: a driving simulation that likes to go sideways. Build your own car from the shapes of 32 others, tune it, or scan a toy car with your phone and drive it.
+A car game for the browser: arcade racing that likes to go sideways, with a full simulation underneath for those who want it. Build your own car from the shapes of 32 others, tune it, or scan a toy car with your phone and drive it.
 
 It runs on PC, Android and iOS from any static web host, can be installed, and is played with keyboard, gamepad or touch screen.
 
+## Drifting
+
+Press the hand brake while you steer, dab the brake into a bend, or throw the car on loose ground: it slides, and it does not spin. Steering in gives more angle, steering against it gives less, and holding against it swings the car over to the other side (a *flick*).
+
+A slide charges up in three steps: blue, orange, pink. Straighten up and the charge kicks you out of the bend. Sliding, clipping the inside of a bend and brushing walls fill the boost. Chains of slides multiply in drift events; a knock costs the multiplier.
+
 ## What is in it
 
-- **32 cars** in five classes. Front, body and rear can be swapped between all of them. Rims, tyres, wings, bumpers, skirts, wide bodies, exhausts, paint, liveries, underglow, and motors that stick out of the bonnet. Parts change how the car drives.
+- **32 cars** in five classes. Front, body and rear can be swapped between all of them. Rims, tyres, paint, liveries, underglow, and motors that stick out of the bonnet.
+- **More than 120 bolt-on parts in 27 places.** Every place takes its own part, so a splitter, canards, a bull bar and rally lamps go on the same nose. Parts change how the car drives.
+- **Ten kinds of upgrades with five steps each**, five for power (engine, turbo, intake and exhaust, electronics, nitro) and five for the car (weight, suspension, brakes, gearbox, tyre rubber).
 - **15 stages**: ten circuits with laps of about a minute (race track, harbour, airfield, lake road, touge, neon city, canyon, ice, rallycross, coast) and five rally specials of two to three minutes (forest, mountain pass at night, snow, savannah, ash highlands).
 - **A season of five years** with races, duels, drift events, laps against the clock and rally specials, plus every stage on its own.
-- **Four driving aids**, from "Relaxed", which catches slides for you, to "Bare", which does nothing.
+- **Arcade driving, or a simulation** with full help, a drift aid or none. Times and points are kept apart.
 - **The toy scanner**: see below.
 
 ## Scanning a toy car
@@ -23,6 +31,8 @@ Open *Scan a toy car* in the game. Everything happens on the device; no picture 
 | Nine photos | Front, rear, both sides, top, four corners. | good, less detail |
 | Files | Choose a video or photos, for example on a PC. | as above |
 
+The camera shows a see-through car at the place and size your toy should have, seen from the right side, and says when to go higher or lower. It keeps you about 30 cm away: closer than that most phones cannot focus, and front and tail are never sharp together. Where the browser allows it (Chrome on Android), the game focuses on the car by itself, there is a focus wheel, and every photo is put together from three with different focus, so that the whole car is sharp. Tapping the picture focuses there. With several lenses on the back of the phone, a button changes between them.
+
 Soft, even light and a background in another colour than the car help most. Shiny, chromed or see-through toys are difficult. Afterwards you check where the wheels are, choose a name, the length of the real car and which car's motor and chassis it gets. Scanned cars can be saved as `.toycar` files and moved to another device.
 
 The camera needs a secure page (`https://`), which GitHub Pages is. The first scan downloads about 20 MB.
@@ -33,8 +43,9 @@ The camera needs a secure page (`https://`), which GitHub Pages is. The first sc
 | --- | --- | --- |
 | Gas, brake | arrows or W, S | triggers |
 | Steer | arrows or A, D | left stick |
-| Hand brake | space | A |
-| Gears by hand | Q, E | X, B |
+| Drift, hand brake | space | A |
+| Boost | shift, N | X, B |
+| Gears by hand | Q, E | shoulder buttons |
 | Camera | C | Y |
 | Back on the road | R | |
 | Pause | Esc | Start |

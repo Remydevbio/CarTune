@@ -39,4 +39,4 @@ export function calibrate(shots) {
 }
 
 /** Quick look at one picture of the mat: from which side and height it was taken (radians), or null. */
-export function glance(marks, w, h) { if (marks.length < 3) return null; const P = marks.flatMap((m) => corners(m.id).map((c, i) => [...c, ...m.c[i]])), f = Math.max(w, h) * 0.8, c = start(P, f, w / 2, h / 2); if (!c) return null; refine(c, P, 5); const e = eye(c), d = Math.hypot(...e); return e[2] > 5 ? { az: Math.atan2(e[1], e[0]), el: Math.asin(e[2] / d), dist: d } : null; }
+export function glance(marks, w, h, focal = 0.8) { if (marks.length < 3) return null; const P = marks.flatMap((m) => corners(m.id).map((c, i) => [...c, ...m.c[i]])), f = Math.max(w, h) * focal, c = start(P, f, w / 2, h / 2); if (!c) return null; refine(c, P, 5); const e = eye(c), d = Math.hypot(...e); return e[2] > 5 ? { az: Math.atan2(e[1], e[0]), el: Math.asin(e[2] / d), dist: d } : null; }

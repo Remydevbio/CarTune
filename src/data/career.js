@@ -1,5 +1,5 @@
 import { STAGE } from './stages.js';
-import { PAR } from './par.js';
+import { PAR, PAR_SIM } from './par.js';
 /** The season: five years, each with a class of car. An event is [stage, mode, laps]. */
 const Y = (name, cls, need, pay, skill, list) => ({ name, cls, need, pay, skill, events: list.map(([stage, mode, laps = 1, more = {}]) => ({ stage, mode, laps, cls, pay, skill, ...more })) });
 export const YEARS = [
@@ -17,13 +17,14 @@ export const MODES = {
   rally: { name: 'Special stage', icon: 'stage', text: 'Alone from start to finish, against seven times.', won: ['Finish fifth', 'Finish third', 'Win'] }, free: { name: 'Free drive', icon: 'road', text: 'No clock, no rivals, as long as you like.' },
 };
 /** Seconds for bronze, silver and gold. */
-export const times = (stage, cls) => { const p = PAR[stage]?.[cls] ?? 60; return [1.12, 1.05, 0.99].map((k) => p * k); };
+export const times = (stage, cls, arcade = true) => { const p = (arcade ? PAR : PAR_SIM)[stage]?.[cls] ?? 60; return (arcade ? [1.12, 1.03, 0.955] : [1.12, 1.05, 0.99]).map((k) => p * k); };
+const ARC_POINTS = [1.3, 3.2, 6.5];
 /** Points for bronze, silver and gold. */
-export const points = (stage, laps, cls = 'C') => { const L = (PAR[stage]?.len ?? 1200) * laps * (stage === 'touge' || stage === 'neon' ? 0.75 : 1), k = { D: 0.85, C: 1, B: 1.1, A: 1.2, S: 1.35 }[cls]; return [0.55, 1.15, 2.1].map((x) => Math.round((x * L * k) / 50) * 50); };
+export const points = (stage, laps, cls = 'C', arcade = true) => { const L = (PAR[stage]?.len ?? 1200) * laps * (stage === 'touge' || stage === 'neon' ? 0.75 : 1), k = { D: 0.85, C: 1, B: 1.1, A: 1.2, S: 1.35 }[cls]; return (arcade ? ARC_POINTS : [0.55, 1.15, 2.1]).map((x) => Math.round((x * L * k) / 50) * 50); };
 /** Stars for a result: 0 to 3. */
-export function stars(ev, r) {
+export function stars(ev, r, arcade = true) {
   if (ev.mode === 'race') return Math.max(0, 4 - r.pos); if (ev.mode === 'rally') return r.pos === 1 ? 3 : r.pos <= 3 ? 2 : r.pos <= 5 ? 1 : 0; if (ev.mode === 'duel') return r.pos === 1 ? 3 : r.gap < 2 ? 2 : r.gap < 5 ? 1 : 0;
-  if (ev.mode === 'time') { const t = times(ev.stage, ev.cls); return r.best == null ? 0 : r.best <= t[2] ? 3 : r.best <= t[1] ? 2 : r.best <= t[0] ? 1 : 0; } if (ev.mode === 'drift') { const p = points(ev.stage, ev.laps, ev.cls); return r.points >= p[2] ? 3 : r.points >= p[1] ? 2 : r.points >= p[0] ? 1 : 0; } return 0;
+  if (ev.mode === 'time') { const t = times(ev.stage, ev.cls, arcade); return r.best == null ? 0 : r.best <= t[2] ? 3 : r.best <= t[1] ? 2 : r.best <= t[0] ? 1 : 0; } if (ev.mode === 'drift') { const p = points(ev.stage, ev.laps, ev.cls, arcade); return r.points >= p[2] ? 3 : r.points >= p[1] ? 2 : r.points >= p[0] ? 1 : 0; } return 0;
 }
 export const starCount = (save) => EVENTS.reduce((a, e) => a + (save.stars[e.id] ?? 0), 0);
 export const reward = (ev, n, had = 0) => { const share = [0.12, 0.4, 0.65, 1]; return Math.round((ev.pay * (n > had ? share[n] : share[n] * 0.35)) / 10) * 10; };

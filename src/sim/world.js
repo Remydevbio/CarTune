@@ -32,7 +32,7 @@ export class World {
     for (const [kind, share, lo, hi, a, b, opts = {}] of look.plants ?? []) {
       const K = PLANT[kind], list = (this.plants[kind] ??= []), n = Math.round((T.n / 100) * share); for (let c = 0, tries = 0; c < n && tries < n * 9; tries++) {
         const i = Math.floor(r() * T.n), side = r() < 0.5 ? -1 : 1, u = r(), sh = side < 0 ? T.shL[i] : T.shR[i], off = T.hw[i] + Math.max(sh, 1) + a + (b - a) * u * u; let [x, z] = this.beside(i, side, off); x += (r() - 0.5) * 6; z += (r() - 0.5) * 6; const s = lo + r() * (hi - lo), rad = K.rad * s; land.at(x, z, o); const over = o.h < T.P[i * 3 + 1] - 1.2 || K.tall < 9 ? K.wide * 0.5 * s - 0.6 : 0; // crowns at the height of the driver stay off the road
-        if (o.edge < Math.max(Math.max(a * 0.8, 0.5) + rad * 0.45, over) || (land.sea != null && o.h < land.sea + 1.2)) continue; const e = 1.6, hx = land.h(x + e, z), hz = land.h(x, z + e); land.at(x, z, o); const ny = 1 / Math.hypot((hx - o.h) / e, (hz - o.h) / e, 1); if (ny < (opts.slope ?? 0.62) || !free(x, z, rad)) continue;
+        if (o.edge < Math.max(Math.max(a * 0.8, 0.5) + rad * 0.45, over, K.trunk ? 3.4 : 0) || (land.sea != null && o.h < land.sea + 1.2)) continue; const e = 1.6, hx = land.h(x + e, z), hz = land.h(x, z + e); land.at(x, z, o); const ny = 1 / Math.hypot((hx - o.h) / e, (hz - o.h) / e, 1); if (ny < (opts.slope ?? 0.62) || !free(x, z, rad)) continue;
         const y = o.h - 0.12 * s - (1 - ny) * 0.8 * s; list.push({ x, y, z, yaw: r() * 6.283, s, edge: o.edge, pick: r() }); const k = cell(x, z); (taken.get(k) ?? taken.set(k, []).get(k)).push([x, z, rad]); c++; if (K.trunk && o.edge < 26) solids.add(x, y, z, K.trunk * s + 0.05, 'tree', K.tall * s);
       }
     }

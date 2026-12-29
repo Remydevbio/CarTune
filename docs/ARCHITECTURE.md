@@ -15,12 +15,19 @@ Plain JavaScript modules, three.js (`three/webgpu`, falls back to WebGL2 by itse
 
 ## Physics
 
-240 steps per second, always the same result for the same input. A body with six degrees of freedom on four sprung wheels; tyre force from combined slip, so throttle, brake and steering share the grip. Axes: x left, y up, z forward, metres. `s` is the way along the track, `d` the distance to the right of its middle. Driving aids only change the steering and the pedals, never the forces.
+240 steps per second, always the same result for the same input. A body with six degrees of freedom on four sprung wheels; tyre force from combined slip, so throttle, brake and steering share the grip. Axes: x left, y up, z forward, metres. `s` is the way along the track, `d` the distance to the right of its middle. In the simulation, driving aids only change the steering and the pedals, never the forces.
 
-`tools/dev/laps.mjs` measures the lap times that the season uses (`src/data/par.js`). Run it again after changing physics or stages. `tools/dev/slide.mjs` lets a driver slide round a stage and prints the drift points.
+`arcade.js` is the arcade driving of the player's car. It uses the same body, springs, ground and collisions, but replaces the tyre forces: the way of the car is steered directly, a slide is a state with a side, an angle and a charge (`Glide`), and `arcadeSpec` gives every car in the race more power and hold. Rivals keep simulated tyres with these numbers and are held near the player by `Race._chase`.
+
+`tools/dev/par.mjs` measures the target times of the season (`src/data/par.js`) for both ways of driving; run it again after changing physics or stages. `tools/dev/pilot.js` is a scripted person with slow hands: `arcade.mjs` lets it drive single stages, `season.mjs` every event of the season against the real rivals. `tools/dev/slide.mjs` lets a driver slide round a stage and prints the drift points.
+
+## Parts and upgrades
+
+`src/data/parts.js` lists the parts by place (`PARTS`); a place belongs to a group (`GROUPS`), and a look holds one part per place. `src/car/parts.js` builds them and moves them out of each other's way. Upgrades are in `src/sim/setup.js` (`UPGRADE`, `STEPS`). Both files know how to convert saves of the first version.
 
 ## Scanner
 
+0. `src/ui/camera.js` is the camera screen, `lens.js` handles lens, zoom, focus and photos, `shape.js` draws the see-through car. `stack.js` puts photos with different focus together. `tools/dev/camera.mjs` tries it all with a pretend phone.
 1. `media.js` reads photos or picks the sharpest pictures of a film.
 2. With the mat: `markers.js` finds the printed squares, `camera.js` works out lens and camera places. Without: `free.js` and `solve.js` look for the camera places at which all outlines fit one body; the phone's sensors help if there are any.
 3. `net.js` and `mask.js` cut the car out of every picture (outline network, colour of the paper, colours of the car).

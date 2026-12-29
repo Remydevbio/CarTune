@@ -1,15 +1,17 @@
 import { CARS, CAR } from './data/cars.js';
-import { PARTS, FINISH, LIVERY, NEON, TYRES } from './data/parts.js';
+import { PARTS, FINISH, LIVERY, NEON, TYRES, mendLook, mendGot } from './data/parts.js';
 import { RIMS } from './car/wheels.js';
 import { stock } from './car/build.js';
-import { setup, rating, classOf, priceOf, UPGRADE } from './sim/setup.js';
+import { setup, rating, classOf, priceOf, UPGRADE, STEPS, mendUp } from './sim/setup.js';
 import { TYRE } from './sim/surfaces.js';
 
 const KEY = 'car-tune-1', touch = globalThis.matchMedia?.('(pointer: coarse)').matches ?? false;
-export const SETTINGS = { aids: 'relaxed', gears: 'auto', units: 'kmh', quality: 'auto', motor: 0.8, sound: 0.9, voice: 0.8, notes: true, view: 0, steer: 'stick', autoGas: false, sense: 1, shake: 1, rumble: true, map: true, open: false, ghost: true };
-const fresh = () => ({ v: 1, credits: 5000, cars: [], cur: null, shapes: { front: [], body: [], rear: [] }, stars: {}, best: {}, drift: {}, stats: { km: 0, slide: 0, events: 0, wins: 0, time: 0 }, seen: {}, settings: { ...SETTINGS } });
+export const SETTINGS = { aids: 'arcade', gears: 'auto', units: 'kmh', quality: 'auto', motor: 0.8, sound: 0.9, voice: 0.8, notes: true, view: 0, steer: 'stick', autoGas: touch, sense: 1, shake: 1, rumble: true, map: true, open: false, ghost: true };
+const REV = 2, fresh = () => ({ v: 1, rev: REV, credits: 5000, cars: [], cur: null, shapes: { front: [], body: [], rear: [] }, stars: {}, best: {}, drift: {}, sim: { best: {}, drift: {} }, stats: { km: 0, slide: 0, events: 0, wins: 0, time: 0 }, seen: {}, settings: { ...SETTINGS } });
 export let save = fresh();
-export function load(store = globalThis.localStorage) { try { const o = JSON.parse(store?.getItem(KEY) ?? 'null'); if (o?.v === 1) { save = { ...fresh(), ...o, settings: { ...SETTINGS, ...o.settings }, stats: { ...fresh().stats, ...o.stats }, shapes: { ...fresh().shapes, ...o.shapes } }; save.cars = save.cars.filter((c) => c?.look && CAR[c.look.front] && CAR[c.look.body] && CAR[c.look.rear]); } } catch { /* unreadable: start again, the old text stays until something is saved */ } if (!save.cars.some((c) => c.id === save.cur)) save.cur = save.cars[0]?.id ?? null; return save; }
+export function load(store = globalThis.localStorage) { try { const o = JSON.parse(store?.getItem(KEY) ?? 'null'); if (o?.v === 1) { save = { ...fresh(), ...o, settings: { ...SETTINGS, ...o.settings }, stats: { ...fresh().stats, ...o.stats }, shapes: { ...fresh().shapes, ...o.shapes } }; save.cars = save.cars.filter((c) => c?.look && CAR[c.look.front] && CAR[c.look.body] && CAR[c.look.rear]); if ((o.rev ?? 1) < 2) older(save); save.rev = REV; } } catch { /* unreadable: start again, the old text stays until something is saved */ } if (!save.cars.some((c) => c.id === save.cur)) save.cur = save.cars[0]?.id ?? null; return save; }
+/** The first version had fewer places for parts, three steps of upgrades, shorter stages and no arcade driving. Times of then cannot be compared: they are kept aside. */
+function older(s) { for (const c of s.cars) { mendLook(c.look); c.got = mendGot(c.got ?? []); c.up = mendUp(c.up ?? {}); } s.settings.aids = 'arcade'; if (touch) s.settings.autoGas = true; s.first = { best: s.best, drift: s.drift }; s.best = {}; s.drift = {}; }
 let timer = 0; export let failed = false;
 export function keep(now = false) { clearTimeout(timer); const put = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); failed = false; } catch { failed = true; } }; if (now) put(); else timer = setTimeout(put, 250); }
 globalThis.addEventListener?.('pagehide', () => keep(true)); globalThis.document?.addEventListener?.('visibilitychange', () => document.hidden && keep(true));
@@ -18,6 +20,10 @@ export function wipe() { const s = save.settings; save = fresh(); save.settings 
 export const exportText = () => JSON.stringify(save);
 export function importText(t) { const o = JSON.parse(t); if (o?.v !== 1 || !Array.isArray(o.cars) || typeof o.credits !== 'number') throw new Error('This is not a CarTune save.'); localStorage.setItem(KEY, JSON.stringify(o)); load(); }
 
+/** Is the game set to arcade driving? Times and points are kept apart from those of the simulation. */
+export const arcade = () => !SIM.includes(save.settings.aids);
+export const records = () => (arcade() ? save : (save.sim ??= { best: {}, drift: {} }));
+const SIM = ['relaxed', 'drift', 'real'];
 export const all = () => save.settings.open;
 export const current = () => save.cars.find((c) => c.id === save.cur) ?? save.cars[0] ?? null;
 export const specOf = (car, tyre = car.tyre) => setup(car.look, { up: car.up, tune: car.tune, tyre });
@@ -45,7 +51,7 @@ export function bill(car, look) {
   if ((look.tyreW ?? 0) > (was.tyreW ?? 0) + 0.001) add(`width:${look.tyreW}`, 'Wider tyres', Math.round((look.tyreW - (was.tyreW ?? 0)) * 20000)); return out;
 }
 export function fit(car, look) { const b = bill(car, look), sum = b.reduce((a, x) => a + x[1], 0); if (sum > save.credits) return false; save.credits -= sum; for (const [, , key] of b) { const m = key.match(/^shape:(\w+):(.+)$/); if (m) save.shapes[m[1]].push(m[2]); else car.got.push(key); } car.look = structuredClone(look); keep(); return true; }
-export function upgrade(car, k) { const n = (car.up[k] ?? 0) + 1, p = all() ? 0 : UPGRADE[k].step[n]; if (p == null || n > 3 || save.credits < p) return false; save.credits -= p; car.up[k] = n; keep(); return true; }
+export function upgrade(car, k) { const n = (car.up[k] ?? 0) + 1, p = all() ? 0 : UPGRADE[k].step[n]; if (p == null || n > STEPS || save.credits < p) return false; save.credits -= p; car.up[k] = n; keep(); return true; }
 export function buyTyre(car, k) { const p = all() ? 0 : TYRE[k].price; if (save.credits < p) return false; save.credits -= p; car.tyres.push(k); car.tyre = k; keep(); return true; }
 export const hasTyre = (car, k) => all() || car.tyres.includes(k);
 export { CARS };

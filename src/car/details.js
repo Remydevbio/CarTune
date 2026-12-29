@@ -44,10 +44,16 @@ export function details(g, look, q = 1) {
 
   // bumpers that stand proud
   const bar = (piece, y, out, r, mat, squash) => { const P = rim(y, out).filter((p) => (piece === F ? p[2] > zFA + rF + 0.1 : p[2] < zRA - rR - 0.1)); if (P.length > 2) s.tube(P.map((p) => [p[0], p[1], p[2]]), r, mat, { seg: 10, squash, caps: true }); };
-  if (F.bumper === 'chrome' && !look.bumperF) { const y = F.bot + 0.21; bar(F, y, 0.04, 0.034, M.chrome, 1.9); s.box(0.28, y, g.nose(0.28, y) + 0.07, 0.022, 0.085, 0.03, M.chrome); } if (R.bumper === 'chrome' && !look.bumperR) bar(R, R.bot + 0.17, 0.04, 0.034, M.chrome, 1.9);
+  if (F.bumper === 'chrome' && !look.guard) { const y = F.bot + 0.21; bar(F, y, 0.04, 0.034, M.chrome, 1.9); s.box(0.28, y, g.nose(0.28, y) + 0.07, 0.022, 0.085, 0.03, M.chrome); } if (R.bumper === 'chrome' && !look.barR) bar(R, R.bot + 0.17, 0.04, 0.034, M.chrome, 1.9);
   if (F.bumper === 'chrome' && !F.open && q > 0.6) { const P = rim(0, 0, 0.2, 0.8).map((p) => { const y = belt(p[2]) - 0.12; return [sideX(p[2], y) + 0.002, y, p[2]]; }).filter((p) => p[2] < zFA + 0.1 && p[2] > zRA - 0.2); if (P.length > 3) s.tube(P, 0.007, M.chrome, { seg: 5 }); }
   // mirrors
-  if (!F.open) { const z = zC - 0.3 - (B.ws > 0.8 ? 0.12 : 0), y = belt(z) + 0.1, x = w(z) + 0.05; s.box(x - 0.05, y - 0.04, z + 0.02, 0.07, 0.008, 0.016, M.black, { rz: 0.35 }); s.ball(x + 0.035, y, z + 0.02, 0.085, 0.056, 0.06, M.paint, q > 0.6 ? 14 : 8); s.box(x + 0.035, y, z - 0.036, 0.068, 0.043, 0.008, M.chrome); }
+  if (!F.open) {
+    const mk = look.mirrors, z = zC - 0.3 - (B.ws > 0.8 ? 0.12 : 0), y = belt(z) + 0.1, x = w(z) + 0.05; if (!mk) { s.box(x - 0.05, y - 0.04, z + 0.02, 0.07, 0.008, 0.016, M.black, { rz: 0.35 }); s.ball(x + 0.035, y, z + 0.02, 0.085, 0.056, 0.06, M.paint, q > 0.6 ? 14 : 8); s.box(x + 0.035, y, z - 0.036, 0.068, 0.043, 0.008, M.chrome); }
+    if (mk === 'race') { s.tube([[x - 0.09, y - 0.06, z + 0.04], [x + 0.03, y - 0.005, z + 0.02]], 0.008, M.black, { seg: 6 }); s.ball(x + 0.055, y + 0.005, z + 0.01, 0.062, 0.036, 0.05, M.carbon, 14); s.box(x + 0.055, y + 0.005, z - 0.036, 0.05, 0.026, 0.006, M.chrome); }
+    if (mk === 'tow') { s.tube([[x - 0.1, y - 0.03, z], [x + 0.06, y - 0.03, z]], 0.011, M.chrome, { seg: 6 }); s.tube([[x - 0.1, y + 0.09, z], [x + 0.06, y + 0.09, z]], 0.011, M.chrome, { seg: 6 }); s.box(x + 0.1, y + 0.04, z, 0.075, 0.12, 0.03, M.black, { bevel: 0.015 }); s.box(x + 0.1, y + 0.04, z - 0.031, 0.064, 0.105, 0.004, M.chrome); }
+    if (mk === 'cams') { s.box(x + 0.0, y - 0.03, z + 0.03, 0.07, 0.008, 0.028, M.carbon, { topZ: 0.6 }); s.ball(x + 0.075, y - 0.028, z + 0.02, 0.016, 0.02, 0.045, M.black, 10); }
+    if (mk === 'wing') { const zw = Math.min(zFA + 0.05, zTip - 0.35), xw = w(zw) * 0.84, yw = H(xw, zw); s.tube([[xw, yw - 0.01, zw], [xw + 0.02, yw + 0.09, zw - 0.02]], 0.009, M.chrome, { seg: 7 }); s.ball(xw + 0.03, yw + 0.12, zw - 0.02, 0.066, 0.044, 0.05, look.finish === 'chrome' ? M.chrome : M.black, 14); s.box(xw + 0.03, yw + 0.12, zw - 0.066, 0.052, 0.032, 0.006, M.chrome); }
+  }
   // seats and dashboard
   const { floor, zf, zb, xi } = g, hip = Math.min(floor + (B.bot > 0.35 ? 0.3 : 0.17), B.type === 'open' ? 9 : g.R0[1] - 0.96), zs = lerp(zf, zb, B.type === 'pickup' && B.doors === 2 ? 0.55 : zf - zb > 2.2 ? 0.4 : 0.52), xs = xi * 0.52; g.seat = [xs, hip, zs];
   if (q > 0.5) { s.box(xs, hip, zs + 0.06, 0.22, 0.06, 0.25, M.seat, { rx: 0.1 }); s.box(xs, hip + 0.33, zs - 0.22, 0.22, 0.32, 0.06, M.seat, { rx: -0.22, top: 0.78 }); s.box(xs, hip + 0.68, zs - 0.3, 0.1, 0.075, 0.045, M.seat, { rx: -0.2 }); s.box(xi * 0.5, belt(zf) - 0.09, zf - 0.08, xi * 0.5, 0.1, 0.17, M.cabin, { rx: 0.15 }); s.box(0, hip - 0.02, zs + 0.15, 0.05, 0.09, 0.45, M.cabin); }

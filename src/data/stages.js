@@ -65,5 +65,7 @@ export const STAGES = [
     base: { hw: 4.3, shL: 1.5, shR: 1.5, left: 'none', right: 'none', surf: 'gravel', verge: 'grass', bank: 4 },
     pts: notes('160 L38/100^4 100 R64/50^5 120 L52/62^4 170^6 R30/140^3 80 R58/52^2 {mud} 110 L90/28^-3 90 R42/80^-5 {gr} 160^-4 L34/120^-3 120 R76/38^2 70 L60/48^5 180^6 R28/160^-2 100 L46/80^-6 {mud} 130^-4 R84/32 {gr} 90 L30/130^4 200^5 R50/70^2 80 L66/46^-4 150^-6 R36/110^-3 110 L44/85^2 170^4 R70/42^-3 90 L32/130^-2 230^-3', { mud: { surf: 'mud' }, gr: { surf: 'gravel' } }, 90), humps: [[4.5, 26, 1.1], [11.5, 28, 1.2], [15.5, 28, 1.3], [20.5, 26, 1.1]] },
 ];
-for (const s of STAGES) { s.closed = s.kind === 'circuit'; if (s.kind === 'rally') s.start = 0; }
+/** How much larger a circuit is built than it is drawn, so that a lap takes about a minute at the pace of the arcade race. */
+const GROW = { riverside: 1.06, harbour: 1.16, airfield: 1.08, lake: 1.14, touge: 1.14, neon: 1.24, canyon: 1.24, icelake: 1.24, quarry: 1.2, coast: 1.28 };
+for (const s of STAGES) { s.closed = s.kind === 'circuit'; if (s.kind === 'rally') s.start = 0; const g = GROW[s.id]; if (g) s.pts = s.pts.map(([x, z, r, ...more]) => [x * g, z * g, r * (1 + (g - 1) * 0.8), ...more]); }
 export const STAGE = Object.fromEntries(STAGES.map((s) => [s.id, s]));

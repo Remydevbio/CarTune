@@ -5,10 +5,10 @@ import { wheel, brake } from './wheels.js';
 import { M } from './soup.js';
 import { CAR } from '../data/cars.js';
 
-export const WIDE = { '': 0, wide: 0.03, bolt: 0.045, huge: 0.085 };
+export const WIDE = { '': 0, trim: 0, wide: 0.03, bolt: 0.045, boxy: 0.055, huge: 0.085 };
 /** Everything a car is made of, as plain arrays. No three.js in here, so it also runs in a worker and in the tests. */
 export function assemble(look, q = 1) {
-  const l = { ...look }, wide = WIDE[l.arches ?? ''] ?? 0; l.wide = wide; l.lower = l.lower ?? 0; l.tyre = l.tyre ?? 0; l.offset = (l.offset ?? 0) + (l.arches === 'bolt' ? 0.025 : 0);
+  const l = { ...look }, wide = WIDE[l.arches ?? ''] ?? 0; l.wide = wide; l.lower = l.lower ?? 0; l.tyre = l.tyre ?? 0; l.offset = (l.offset ?? 0) + (l.arches === 'bolt' || l.arches === 'boxy' ? 0.025 : 0);
   const g = shell(l.front, l.body, l.rear, l, q); g.elec = !!CAR[l.body].drive.electric; cabin(g, l); details(g, l, q); parts(g, l, q); g.s.mirror(); oneSided(g.s, g, l, q); pipes(g.s, g, l, q);
   const size = l.rimSize ?? 0.7, knobs = !!l.knobs, wf = wheel(g.rF, g.tw.f, l.rim ?? 'six', { size, q, knobs }), wr = Math.abs(g.rF - g.rR) + Math.abs(g.tw.f - g.tw.r) < 1e-6 ? wf : wheel(g.rR, g.tw.r, l.rim ?? 'six', { size, q, knobs });
   const box = { x: 0, y0: 9, y1: 0, z0: 9, z1: -9 }; for (let i = 0; i < g.s.count * 3; i += 3) { box.x = Math.max(box.x, g.s.p[i]); box.y0 = Math.min(box.y0, g.s.p[i + 1]); box.y1 = Math.max(box.y1, g.s.p[i + 1]); box.z0 = Math.min(box.z0, g.s.p[i + 2]); box.z1 = Math.max(box.z1, g.s.p[i + 2]); }

@@ -5,13 +5,13 @@ import { Pair } from './pair.js';
 import { clamp } from '../sim/rng.js';
 const dead = (x, d = 0.1) => (Math.abs(x) < d ? 0 : (x - Math.sign(x) * d) / (1 - d));
 /** Physical keys, so that WASD is ZQSD on a French keyboard. Never Ctrl: Ctrl+W closes the tab. */
-export const KEYS = { left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], gas: ['ArrowUp', 'KeyW'], brake: ['ArrowDown', 'KeyS'], hand: ['Space'], back: ['KeyB'] };
-const ONCE = { KeyC: 'camera', KeyR: 'rescue', KeyE: 'up', KeyQ: 'down', ShiftLeft: 'up', ControlRight: 'down', KeyG: 'gears', KeyM: 'map' }, NAV = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok', Escape: 'back' };
+export const KEYS = { left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], gas: ['ArrowUp', 'KeyW'], brake: ['ArrowDown', 'KeyS'], hand: ['Space'], boost: ['ShiftLeft', 'ShiftRight', 'KeyN'], back: ['KeyB'] };
+const ONCE = { KeyC: 'camera', KeyR: 'rescue', KeyE: 'up', KeyQ: 'down', ControlRight: 'down', KeyG: 'gears', KeyM: 'map' }, NAV = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok', Escape: 'back' };
 
 /** Brings keyboard, gamepad, touch and tilt together: `ctl` for the car, `onnav` for menus, `onpress` for single presses. */
 export class Input {
   constructor() {
-    this.keys = new Set(); this.touch = { steer: 0, gas: 0, brake: 0, hand: 0 }; this.ctl = { steer: 0, throttle: 0, brake: 0, hand: 0, shift: 0, manual: false }; this.look = 0; this.back = false; this.tilt = null; this.source = isTouch ? 'touch' : 'keys'; this.pad = null; this.prev = []; this.repeat = 0; this.held = null; this.racing = false; this.steer = 0;
+    this.keys = new Set(); this.touch = { steer: 0, gas: 0, brake: 0, hand: 0, boost: 0 }; this.ctl = { steer: 0, throttle: 0, brake: 0, hand: 0, boost: false, shift: 0, manual: false }; this.arcade = true; this.look = 0; this.back = false; this.tilt = null; this.source = isTouch ? 'touch' : 'keys'; this.pad = null; this.prev = []; this.repeat = 0; this.held = null; this.racing = false; this.steer = 0;
     navigator.keyboard?.getLayoutMap?.().then((m) => { this.layout = m; }).catch(() => {});
     addEventListener('keydown', (e) => {
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox') return; if (e.metaKey || e.altKey || e.ctrlKey) return; this._from('keys');
@@ -34,19 +34,19 @@ export class Input {
     this.release = () => { k.up(); pair.up(); show(); }; this.steerWith = (kind) => { this.release(); tool = kind === 'buttons' ? pair : k; zone.dataset.kind = kind; }; this.steerWith(save.settings.steer);
   }
   /** A key as printed on this keyboard, if the browser knows. */
-  key(code) { return { Space: 'Space', ArrowUp: '↑', ArrowLeft: '←', ArrowDown: '↓', ArrowRight: '→', Escape: 'Esc' }[code] ?? this.layout?.get(code)?.toUpperCase() ?? code.replace('Key', ''); }
+  key(code) { return { Space: 'Space', ArrowUp: '↑', ArrowLeft: '←', ArrowDown: '↓', ArrowRight: '→', Escape: 'Esc', ShiftLeft: 'Shift' }[code] ?? this.layout?.get(code)?.toUpperCase() ?? code.replace('Key', ''); }
   /** Call once per picture. */
   poll(dt, speed = 0) {
     const g = (this.pad = [...(navigator.getGamepads?.() ?? [])].find((p) => p?.connected) ?? null), b = g ? g.buttons.map((q) => q.pressed) : [], edge = (i) => b[i] && !this.prev[i], v = (i) => g?.buttons[i]?.value ?? 0; if (g && (b.some(Boolean) || g.axes.some((a) => Math.abs(a) > 0.35))) this._from('pad');
     if (g) {
-      if (edge(9)) this.onpress?.('pause'); if (this.racing) { if (edge(1) || edge(5)) this.ctl.shift = 1; if (edge(2) || edge(4)) this.ctl.shift = -1; if (edge(3) || edge(12)) this.onpress?.('camera'); if (edge(8)) this.onpress?.('rescue'); } else {
+      if (edge(9)) this.onpress?.('pause'); if (this.racing) { const arc = this.arcade; if ((!arc && edge(1)) || edge(5)) this.ctl.shift = 1; if ((!arc && edge(2)) || edge(4)) this.ctl.shift = -1; if (edge(3) || edge(12)) this.onpress?.('camera'); if (edge(8)) this.onpress?.('rescue'); } else {
         if (edge(0)) this.onnav?.('ok'); if (edge(1)) this.onnav?.('back'); if (edge(4)) this.onnav?.('prev'); if (edge(5)) this.onnav?.('next'); const x = g.axes[0] ?? 0, y = g.axes[1] ?? 0, d = b[12] || y < -0.6 ? 'up' : b[13] || y > 0.6 ? 'down' : b[14] || x < -0.6 ? 'left' : b[15] || x > 0.6 ? 'right' : null; this.repeat -= dt; if (!d) this.held = null; else if (d !== this.held) { this.held = d; this.repeat = 0.38; this.onnav?.(d); } else if (this.repeat < 0) { this.repeat = 0.13; this.onnav?.(d); } }
       this.prev = b;
     }
     const K = this.keys, h = (n) => (KEYS[n].some((x) => K.has(x)) ? 1 : 0), t = this.touch, c = this.ctl, S = save.settings, thumbs = this.source === 'touch';
     // keys are on or off: the hand on the wheel is not, and gets slower with speed
-    const key = h('left') - h('right'), rate = (key ? (key * this.steer < 0 ? 9 : 5.2 - Math.min(2.4, speed * 0.05)) : 7.5) * S.sense; this.steer += clamp(key - this.steer, -rate * dt, rate * dt); let st = this.steer + t.steer; const sx = dead(g?.axes[0] ?? 0); if (g) st -= Math.sign(sx) * Math.abs(sx) ** (1.5 / Math.max(0.5, S.sense)); if (S.steer === 'tilt' && thumbs && this.tilt != null) st -= dead(this.tilt * S.sense, 0.06); c.steer = clamp(st, -1, 1);
-    c.brake = Math.max(h('brake'), v(6), t.brake); const auto = S.autoGas && thumbs && c.brake < 0.1 && !t.hand ? 1 : 0, want = Math.max(h('gas'), v(7), t.gas, auto); this.gas = (this.gas ?? 0) + clamp(want - (this.gas ?? 0), -dt * 12, dt * 7); c.throttle = this.gas; c.hand = Math.max(h('hand'), b[0] ? 1 : 0, t.hand); c.manual = S.gears === 'manual'; this.look = g && this.racing ? -dead(g.axes[2] ?? 0, 0.2) * 1.5 : 0; this.back = !!(h('back') || b[11]);
+    const key = h('left') - h('right'), rate = (this.arcade ? (key ? (key * this.steer < 0 ? 12 : 7.5) : 9) : key ? (key * this.steer < 0 ? 9 : 5.2 - Math.min(2.4, speed * 0.05)) : 7.5) * S.sense; this.steer += clamp(key - this.steer, -rate * dt, rate * dt); let st = this.steer + t.steer; const sx = dead(g?.axes[0] ?? 0); if (g) st -= Math.sign(sx) * Math.abs(sx) ** (1.5 / Math.max(0.5, S.sense)); if (S.steer === 'tilt' && thumbs && this.tilt != null) st -= dead(this.tilt * S.sense, 0.06); c.steer = clamp(st, -1, 1);
+    c.brake = Math.max(h('brake'), v(6), t.brake); const auto = S.autoGas && thumbs && c.brake < 0.1 && (!t.hand || this.arcade) ? 1 : 0, want = Math.max(h('gas'), v(7), t.gas, auto); this.gas = (this.gas ?? 0) + clamp(want - (this.gas ?? 0), -dt * 12, dt * 7); c.throttle = this.gas; c.hand = Math.max(h('hand'), b[0] ? 1 : 0, t.hand); c.boost = !!(h('boost') || (this.arcade && (b[1] || b[2])) || t.boost); c.manual = S.gears === 'manual'; this.look = g && this.racing ? -dead(g.axes[2] ?? 0, 0.2) * 1.5 : 0; this.back = !!(h('back') || b[11]);
   }
   rumble(s, w, ms) { if (this.source === 'pad' && save.settings.rumble) this.pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: clamp(s, 0, 1), weakMagnitude: clamp(w, 0, 1) }).catch(() => {}); }
 }

@@ -3,11 +3,11 @@ import { uv, vec4, float, smoothstep, abs, max, uniform, length } from 'three/ts
 import { CarModel } from '../car/model.js';
 import { ScanModel } from '../scan/model.js';
 import { buildScene } from './scenery.js';
-import { Trail, Air } from './fx.js';
+import { Trail, Air, Flames, TIER } from './fx.js';
 import { Cam } from './cam.js';
 import { nextStage } from './lib.js';
 import { dispose } from './engine.js';
-import { clamp } from '../sim/rng.js';
+import { clamp, smooth } from '../sim/rng.js';
 const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), M = new THREE.Matrix4(), HUE = new THREE.Color();
 
 /** Shade and neon light on the ground under a car: one soft card each. */
@@ -22,7 +22,7 @@ export class Show {
   constructor(engine, world, scene, race, scans) { this.scans = scans;
     Object.assign(this, { engine, world, S: scene, race }); this.cam = new Cam(); this.t = 0; const { look } = world, night = look.night ? 1 : 0; this.lamps = look.headlight ?? (night ? 1 : 0); const sun = scene.sky?.light ?? (night ? [0.16, 0.17, 0.22] : [1, 1, 1]);
     this.trail = new Trail(scene.scene, engine, race.cars.length, sun, look); this.air = look.air ? new Air(scene.scene, engine, look.air, sun) : null; const q = engine.level === 'low' ? 0 : 1;
-    this.cars = race.cars.map((o, i) => this._add(o, i, i ? q : 1)); this.ghost = null;
+    this.cars = race.cars.map((o, i) => this._add(o, i, i ? q : 1)); this.ghost = null; this.wind = race.arcade ? new Air(scene.scene, engine, 'wind', sun) : null; if (race.arcade) this.cars[0].fire = new Flames(this.cars[0].m.root, this.cars[0].m.spec?.exits, race.me.car.p.zTail);
     if (this.lamps) { const l = (this.beam = new THREE.SpotLight('#fff1d8', 0, 130, 0.5, 0.75, 1.35)); scene.scene.add(l, l.target); }
   }
   static async make(engine, world, race, onstep) { nextStage(); const scans = new Map(); for (const o of race.cars) if (o.look.scan && !scans.has(o.look.scan)) scans.set(o.look.scan, await ScanModel.load(o.look.scan, o.look, { still: true, coat: engine.level !== 'low' }).catch(() => null)); const s = await buildScene(engine, world, onstep), show = new Show(engine, world, s, race, scans); engine.use(s.scene, show.cam.cam, s.look.grade); return show; }
@@ -42,10 +42,11 @@ export class Show {
     if (view.orbit) cam.orbit(view.orbit, this.cars[0], view.shot, floor); else cam.update(dt, me, this.cars[0], { floor, calm: view.calm ?? 1, yaw: view.yaw ?? 0, back: view.back }); const inside = cam.view.on && !view.orbit; this.cars[0].m.body.visible = !(inside && cam.view.id === 'bumper');
     const eye = cam.cam.position; this.cars.forEach((v, i) => { const d = v.p.distanceTo(eye), k = i ? clamp(1.25 - d / 90, 0, 1) * 0.6 : inside ? 0.7 : 1; v.m.root.visible = d < 420; if (dt > 0) this.trail.car(i, race.cars[i].car, dt, k); });
     for (const o of race.cars) { const c = o.car; for (const h of c.hits) { if (dt > 0 && h.v > 1) this.trail.hit(h, c); if (o === race.me) cam.kick(Math.min(1, h.v / 9)); this.onhit?.(o, h); } c.hits.length = 0; if (o === race.me && c.landed) { cam.kick(Math.min(0.9, c.landed * 0.9)); this.onland?.(c.landed); c.landed = 0; } }
-    if (dt > 0) { for (const h of S.loose.update(dt, race.cars.map(({ car: c }) => ({ x: c.pos[0], y: c.pos[1] - c.p.hcg, z: c.pos[2], X: c.X, Z: c.Z, v: c.v, speed: c.speed, half: c.p.width, front: c.p.zTip - c.p.cg, back: c.p.zTail - c.p.cg })))) this.onloose?.(h); this.trail.update(dt); this.air?.update(dt, cam.cam); }
+    if (dt > 0) { for (const h of S.loose.update(dt, race.cars.map(({ car: c }) => ({ x: c.pos[0], y: c.pos[1] - c.p.hcg, z: c.pos[2], X: c.X, Z: c.Z, v: c.v, speed: c.speed, half: c.p.width, front: c.p.zTip - c.p.cg, back: c.p.zTail - c.p.cg })))) this.onloose?.(h); this.trail.update(dt); this.air?.update(dt, cam.cam, me.glide?.fire ?? 0); const hot = me.glide?.fire ?? 0, fast = smooth(20, 52, me.speed), G = me.glide; this.wind?.update(dt, cam.cam, hot * 1.4, view.orbit ? 0 : (0.5 * fast ** 1.5 + hot * 0.9) * (view.calm === 0 ? 0.4 : 1)); this.cars[0].fire?.update(dt, hot, G && !G.burn && G.kick > 0 ? G.last : 0);
+      if (race.arcade) { const calm = view.calm ?? 1; engine.u.punch.value = view.orbit ? 0 : (0.05 * fast ** 2 + 0.13 * hot) * (0.35 + 0.65 * calm); engine.shutter = 0.62 + 0.4 * fast + 0.2 * hot; if (hot > 0.05) { const c = G.burn || !G.last ? [0.12, 0.4, 1.2] : TIER[G.last]; this.cars[0].u.g.value.set(c[0], c[1], c[2]).multiplyScalar(hot * (this.lamps ? 1 : 0.35)); } else if (!this.cars[0].look.neon) this.cars[0].u.g.value.set(0, 0, 0); } }
     if (this.beam) { const p = me.p; this.beam.position.set(0, 0.72, p.zTip + 0.05).applyQuaternion(this.cars[0].q).add(this.cars[0].p); this.beam.target.position.set(0, -0.9, p.zTip + 24).applyQuaternion(this.cars[0].q).add(this.cars[0].p); this.beam.target.updateMatrixWorld(); this.beam.intensity = 520 * this.lamps; }
     if (this.ghost) { const g = this.ghost, o = race.me, ok = o.begun && g.tape.at(race.t - o.lapAt + rest, g.out) && !o.time; g.m.root.visible = !!ok; if (ok) { g.m.root.position.set(...g.out.p); g.m.root.quaternion.set(...g.out.q); const far = g.m.root.position.distanceTo(this.cars[0].p); g.m.root.visible = far > 3.2; } }
     S.sky.follow(this.cars[0].p, Z.set(me.Z[0], 0, me.Z[2]).normalize()); S.ctx.ahead = this.cars[0].p; S.update(dt, eye, this.t); engine.render(dt);
   }
-  dispose() { for (const v of this.cars) v.m.dispose(); this.ghost?.m.root.removeFromParent(); dispose(this.S.scene); this.engine.drop(); }
+  dispose() { this.engine.u.punch.value = 0; this.engine.shutter = 0.62; for (const v of this.cars) v.m.dispose(); this.ghost?.m.root.removeFromParent(); dispose(this.S.scene); this.engine.drop(); }
 }
