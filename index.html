@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f6f4ec">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CarTune">
+<meta name="description" content="Build a car from 32 shapes, or scan a toy car from your shelf, and slide it through fifteen stages.">
+<title>CarTune</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/apple-180.png">
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<canvas id="view" aria-label="Game picture"></canvas>
+<div id="hud" hidden></div>
+<div id="touch" hidden></div>
+<main id="ui"></main>
+<div id="toast" role="status"></div>
+<div id="veil"><div class="sheet"><p class="vk">CarTune</p><h2>Opening the workshop</h2><div class="bar"><i></i></div><p class="hint"></p></div></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

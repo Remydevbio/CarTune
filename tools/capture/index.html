@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Toy car photos</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#101418">
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#101418;color:#eef2f5;font:16px/1.4 system-ui,sans-serif;overscroll-behavior:none}
+button,input{font:inherit;color:inherit}button{border:0;border-radius:12px;background:#26303a;padding:12px 16px;min-height:48px;font-weight:600;touch-action:manipulation}
+button.go{background:#ff7a1a;color:#16100a}button:disabled{opacity:.4}
+.page{max-width:620px;margin:auto;padding:calc(20px + env(safe-area-inset-top)) 18px 40px}
+h1{font-size:1.5rem;margin-bottom:6px}h2{font-size:1.05rem;margin:22px 0 8px}p,li{color:#b4c0ca}ul{padding-left:20px}li{margin:4px 0}
+input[type=text]{width:100%;background:#1a222a;border:1px solid #38444f;border-radius:12px;padding:12px;font-size:17px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.row>*{flex:1 1 140px;text-align:center}
+label.pick{border-radius:12px;background:#26303a;padding:12px 16px;font-weight:600;cursor:pointer}label.pick input{display:none}
+#note{margin-top:12px;min-height:1.4em;color:#ffb27a}.car{padding:10px 0;border-top:1px solid #26303a}.car b{display:block}.car small{color:#93a1ad}
+#cam{position:fixed;inset:0;background:#000;display:none;overflow:hidden}#cam.on{display:block}
+#cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#guide{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.top{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 10px calc(14px + env(safe-area-inset-left));background:linear-gradient(#000b,#0000);display:flex;gap:12px;align-items:flex-start}
+.top div{flex:1}.top b{font-size:1.1rem}.top p{font-size:.92rem;color:#dde5ea;text-shadow:0 1px 3px #000}
+#list{position:absolute;left:0;right:0;bottom:calc(98px + env(safe-area-inset-bottom));display:flex;gap:6px;overflow-x:auto;padding:0 14px}
+#list button{flex:none;min-height:44px;padding:8px 12px;font-size:.85rem;background:#1a222acc}#list button.now{outline:2px solid #ff7a1a}#list button.done{background:#1f6b45}
+.bar{position:absolute;left:0;right:0;bottom:0;padding:12px calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(#0000,#000c)}
+#shoot{width:72px;height:72px;border-radius:50%;background:#fff;border:5px solid #777;padding:0}#shoot.ok{border-color:#35d07f}#shoot.rec{background:#e33}
+.bar>span{flex:1;display:flex;gap:8px}.bar>span:last-child{justify-content:flex-end}
+@media (orientation:landscape) and (max-height:520px){
+ .bar{left:auto;top:0;width:104px;flex-direction:column;justify-content:center;background:#0006;padding:10px calc(8px + env(safe-area-inset-right)) 10px 8px}.bar>span{flex:none;flex-direction:column}
+ #list{right:104px;bottom:10px}.top{right:104px}}
+</style></head><body>
+<main class="page" id="home">
+ <h1>Toy car photos</h1><p>Photos go straight to the project folder on the PC. Take one car at a time.</p>
+ <h2>Name of the car</h2><input type="text" id="car" placeholder="red-mustang" autocomplete="off" autocapitalize="off" maxlength="40">
+ <div class="row"><button class="go" id="open">Open the camera</button></div>
+ <div class="row"><label class="pick">Send photos I already have<input type="file" id="files" accept="image/*,video/*" multiple></label></div>
+ <p id="note" role="status"></p>
+ <h2>For good results</h2>
+ <ul><li>Plain sheet of paper under and behind the car, in a colour the car does not have.</li><li>Soft light: near a window, no direct sun, no flash.</li>
+ <li>Stay about 40 cm away and use 2x zoom. Close up, the car gets a big nose.</li><li>Turn the car, not yourself. The level line turns green when the phone is held right.</li>
+ <li>Best of all: print the <a href="/scan-mat.svg" style="color:#ff9d57">mat</a> on A4, put the car in the middle, and film once around it, twice: low and high.</li></ul>
+ <h2>Received so far</h2><div id="got"><p>Nothing yet.</p></div>
+</main>
+<section id="cam" aria-label="Camera"><video id="v" playsinline muted autoplay></video><canvas id="guide"></canvas>
+ <div class="top"><div><b id="name"></b><p id="how"></p></div><button id="close">Done</button></div>
+ <div id="list"></div>
+ <div class="bar"><span><button id="zoom">1x</button></span><button id="shoot" aria-label="Take the photo"></button><span><button id="next">Skip</button></span></div>
+</section>
+<script type="module">
+const $ = (id) => document.getElementById(id), key = location.hash.slice(1) || localStorage.key_ || ''; if (key) localStorage.key_ = key;
+// name, what to do, tilt of the camera in degrees (0 level, -90 straight down), outline: length and height of the car's frame
+const SHOTS = [
+ ['left', 'Left side', 'Car points to the left. Wheels on the line, phone sideways.', 0, 2.9],
+ ['right', 'Right side', 'Car points to the right. Wheels on the line.', 0, 2.9],
+ ['front', 'Front', 'Look straight at the bumper. Both sides equally wide.', 0, 1.45],
+ ['rear', 'Rear', 'Straight from behind.', 0, 1.45],
+ ['top', 'Top', 'Phone flat above the car, front of the car to the left.', -90, 2.3],
+ ['q-front-left', 'Front left corner', 'Turn the car by 45 degrees, hold the phone a bit higher.', -25, 2],
+ ['q-front-right', 'Front right corner', 'Other front corner, same height.', -25, 2],
+ ['q-rear-left', 'Rear left corner', 'Same height.', -25, 2],
+ ['q-rear-right', 'Rear right corner', 'Last corner.', -25, 2],
+ ['bottom', 'Underside (if you like)', 'Car on its roof, front to the left.', -90, 2.3],
+ ['video-low', 'Film around, low', 'Tap to start. Once around the car in 20 to 30 seconds, tap to stop.', -20, 2],
+ ['video-high', 'Film around, high', 'The same again from higher up.', -50, 2],
+];
+let now = 0, stream, track, zoom = 1, up = null, rec = null, busy = 0; const done = new Set();
+const carName = () => $('car').value.trim() || 'car';
+const note = (t) => { $('note').textContent = t; };
+
+async function put(blob, shot, type = blob.type) {
+  busy++; try { const r = await fetch(`/api/put?car=${encodeURIComponent(carName())}&shot=${encodeURIComponent(shot)}`, { method: 'PUT', headers: { 'x-key': key, 'content-type': type.split(';')[0] }, body: blob }); if (!r.ok) throw new Error((await r.json()).error); return true; }
+  catch (e) { const why = { key: 'The key is missing. Scan the code on the PC again.', type: 'This kind of file does not work.', size: 'The file is too large.', disk: 'The PC could not save it.' }[e.message] ?? 'Not sent. Is the phone on the same network as the PC?'; note(why); $('how').textContent = why; return false; }
+  finally { busy--; }
+}
+async function refresh() {
+  try { const r = await fetch('/api/list', { headers: { 'x-key': key } }); if (r.status === 403) return note('The key is missing. Scan the code on the PC again.');
+    const cars = await r.json(); $('got').replaceChildren(...cars.map((c) => { const d = document.createElement('div'); d.className = 'car'; const b = document.createElement('b'), s = document.createElement('small'); b.textContent = c.car; s.textContent = c.files.join(', '); d.append(b, s); return d; })); if (!cars.length) $('got').innerHTML = '<p>Nothing yet.</p>'; } catch { /* shown on the next try */ }
+}
+function show() {
+  const [id, title, how] = SHOTS[now]; $('name').textContent = `${now + 1}/${SHOTS.length} ${title}`; $('how').textContent = how; $('next').textContent = done.has(id) ? 'Next' : 'Skip';
+  $('list').replaceChildren(...SHOTS.map(([i, t], k) => { const b = document.createElement('button'); b.textContent = t; b.className = `${k === now ? 'now' : ''} ${done.has(i) ? 'done' : ''}`; b.onclick = () => { if (!rec) { now = k; show(); } }; return b; }));
+  $('list').children[now].scrollIntoView({ inline: 'center', block: 'nearest' });
+}
+const step = () => { if (now < SHOTS.length - 1) now++; show(); };
+
+async function setZoom(z) {
+  const c = track.getCapabilities?.().zoom; if (!c) { $('zoom').hidden = true; return; }
+  zoom = Math.min(c.max, Math.max(c.min, z)); try { await track.applyConstraints({ advanced: [{ zoom }] }); } catch { zoom = 1; } $('zoom').textContent = `${+zoom.toFixed(1)}x`;
+}
+async function open() {
+  if (!$('car').value.trim()) { note('Give the car a name first.'); return $('car').focus(); }
+  try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); } catch { /* works without the level */ }
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } }); }
+  catch { return note('No camera. Allow it in the browser, or send photos you already have.'); }
+  track = stream.getVideoTracks()[0]; $('v').srcObject = stream; $('cam').classList.add('on'); done.clear(); now = 0; show(); await setZoom(2); draw();
+}
+function close() { if (rec) return; stream?.getTracks().forEach((t) => t.stop()); $('cam').classList.remove('on'); note(busy ? 'Still sending, leave the page open.' : 'Thank you, all sent.'); setTimeout(refresh, 800); }
+
+async function photo() {
+  let blob = null; if (window.ImageCapture) try { blob = await new ImageCapture(track).takePhoto(); } catch { /* next way */ }
+  const v = $('v'); if (!blob || blob.size < 2e5) { const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0); blob = await new Promise((r) => { c.toBlob(r, 'image/jpeg', .95); }); }
+  return blob;
+}
+function film() {
+  const type = ['video/mp4;codecs=avc1.640033', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t)), parts = [], id = SHOTS[now][0];
+  rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 40e6 }); rec.ondataavailable = (e) => parts.push(e.data);
+  rec.onstop = async () => { rec = null; $('shoot').classList.remove('rec'); $('how').textContent = 'Sending the video...'; if (await put(new Blob(parts, { type }), id)) { done.add(id); step(); } };
+  rec.start(1000); $('shoot').classList.add('rec'); $('how').textContent = 'Filming. Walk slowly around the car, keep all of it in the picture. Tap to stop.';
+}
+$('shoot').onclick = async () => {
+  const id = SHOTS[now][0]; if (id.startsWith('video')) { if (rec) rec.stop(); else film(); return; }
+  $('shoot').disabled = true; $('how').textContent = 'Sending...'; const pose = up ? { elevation: +elevation().toFixed(2), roll: +roll().toFixed(2) } : {};
+  const ok = await put(await photo(), id); if (ok) { const s = track.getSettings(); put(new Blob([JSON.stringify({ shot: id, zoom, width: s.width, height: s.height, ...pose })], { type: 'application/json' }), id); done.add(id); step(); } $('shoot').disabled = false;
+};
+$('next').onclick = () => { if (!rec) step(); }; $('close').onclick = close; $('open').onclick = open; $('zoom').onclick = () => setZoom(zoom < 1.5 ? 2 : zoom < 2.5 ? 3 : 1);
+$('files').onchange = async (e) => { const f = [...e.target.files]; if (!$('car').value.trim()) { e.target.value = ''; note('Give the car a name first.'); return; } let n = 0; for (const x of f) { note(`Sending ${++n} of ${f.length}...`); if (!await put(x, x.name.replace(/\.\w+$/, ''))) return; } e.target.value = ''; note(`${f.length} sent.`); refresh(); };
+
+// gravity seen from the phone: which way is up, as a vector in the axes of the screen
+addEventListener('deviceorientation', (e) => { if (e.beta === null) return; const b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180; up = [-Math.cos(b) * Math.sin(g), Math.sin(b), Math.cos(b) * Math.cos(g)]; });
+const elevation = () => Math.asin(Math.max(-1, Math.min(1, -up[2]))) * 180 / Math.PI;
+const roll = () => { const a = (screen.orientation?.angle ?? window.orientation ?? 0) * Math.PI / 180, x = up[0] * Math.cos(a) - up[1] * Math.sin(a), y = up[0] * Math.sin(a) + up[1] * Math.cos(a); return Math.atan2(x, y) * 180 / Math.PI; };
+function draw() {
+  if (!$('cam').classList.contains('on')) return; requestAnimationFrame(draw);
+  const c = $('guide'), r = devicePixelRatio, w = c.clientWidth, h = c.clientHeight; if (c.width !== w * r || c.height !== h * r) { c.width = w * r; c.height = h * r; }
+  const g = c.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h);
+  const [, , , tilt, ratio] = SHOTS[now], v = $('v'), k = Math.min(w / (v.videoWidth || w), h / (v.videoHeight || h)), pw = (v.videoWidth || w) * k, ph = (v.videoHeight || h) * k;
+  let bw = pw * .74, bh = bw / ratio; if (bh > ph * .56) { bh = ph * .56; bw = bh * ratio; } const x = (w - bw) / 2, y = (h - bh) / 2, q = Math.min(bw, bh) * .18;
+  let good = false, off = 0, lean = 0; if (up) { off = elevation() - tilt; lean = tilt < -60 ? 0 : roll(); good = Math.abs(off) < (tilt === 0 ? 3 : tilt < -60 ? 4 : 10) && Math.abs(lean) < 2.5; }
+  g.lineWidth = 3; g.strokeStyle = good ? '#35d07f' : '#ffffffcc'; g.beginPath(); for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const X = x + a * bw, Y = y + b * bh; g.moveTo(X + (a ? -q : q), Y); g.lineTo(X, Y); g.lineTo(X, Y + (b ? -q : q)); } g.stroke();
+  g.lineWidth = 1; g.strokeStyle = '#ffffff88'; g.beginPath(); g.moveTo(w / 2, y); g.lineTo(w / 2, y + bh); if (tilt === 0) { g.moveTo(x, y + bh); g.lineTo(x + bw, y + bh); } g.stroke();
+  if (up) { g.save(); g.translate(w / 2, h / 2 + Math.max(-1, Math.min(1, off / 20)) * h * .22); g.rotate(lean * Math.PI / 180); g.lineWidth = 3; g.strokeStyle = good ? '#35d07f' : '#ffb020'; g.beginPath(); g.moveTo(-50, 0); g.lineTo(50, 0); g.stroke(); g.restore(); }
+  $('shoot').classList.toggle('ok', good);
+}
+addEventListener('beforeunload', (e) => { if (busy || rec) e.preventDefault(); }); if (key) refresh(); else note('Scan the code on the PC to open this page.');
+</script></body></html>

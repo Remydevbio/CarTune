@@ -1,0 +1,5 @@
+const frame = () => new Promise((ok) => requestAnimationFrame(() => ok()));
+/** A small picture of the car on the turntable, for the lists. The canvas is read as a whole first: not every browser lets a WebGPU canvas be drawn into another one. */
+export async function photo(app) {
+  const g = app.garage, was = { ...g.to }, box = g.box, now = { a: g.a, p: g.p, d: g.d, y: g.y, z: g.z }; try { g.spot('whole', true); g.frame(0, 0, 1, 1); for (let i = 0; i < 2; i++) { g.update(0); await frame(); } g.frame(0, 0, 1, 1); g.update(0); const v = app.engine.renderer.domElement, i = Object.assign(new Image(), { src: v.toDataURL('image/jpeg', 0.9) }); await i.decode(); const W = 232, H = 130, c = Object.assign(document.createElement('canvas'), { width: W, height: H }), k = Math.min(i.width / W, i.height / H) * 0.72, x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(i, (i.width - W * k) / 2, (i.height - H * k) / 2, W * k, H * k, 0, 0, W, H); const u = c.toDataURL('image/webp', 0.8); return u.length > 1200 ? u : undefined; } catch { return undefined; } finally { Object.assign(g, now); g.to = was; g.box = box; }
+}

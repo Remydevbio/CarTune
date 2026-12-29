@@ -1,0 +1,14 @@
+import { sample } from './hull.js';
+/** The car's own axes: finds the turn and the middle line about which the two halves match best. Returns {yaw, x, y}: where the car stands on the mat. */
+export function findAxes(G) {
+  const { f, nx, ny, nz, o, c } = G, P = []; let mx = 0, my = 0, n = 0; for (let k = 0, i = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let q = 0; q < nx; q++, i++) if (f[i] > 0) { const X = o[0] + q * c, Y = o[1] + j * c; mx += X; my += Y; n++; P.push(X, Y, o[2] + k * c, f[i]); } mx /= n; my /= n;
+  let a = 0, b = 0, d = 0; for (let i = 0; i < P.length; i += 4) { const x = P[i] - mx, y = P[i + 1] - my; a += x * x; b += x * y; d += y * y; } let yaw = 0.5 * Math.atan2(2 * b, a - d), off = 0; const step = Math.max(1, Math.floor(P.length / 4 / 7000)) * 4;
+  const cost = (w, s) => { const nxx = -Math.sin(w), nyy = Math.cos(w), e = mx * nxx + my * nyy + s; let sum = 0; for (let i = 0; i < P.length; i += step) { const h = 2 * (P[i] * nxx + P[i + 1] * nyy - e), v = sample(G, P[i] - h * nxx, P[i + 1] - h * nyy, P[i + 2]); sum += Math.abs(Math.min(v, 3) - Math.min(P[i + 3], 3)); } return sum; };
+  let best = cost(yaw, off), dw = 0.06, ds = c * 2; for (let r = 0; r < 40 && dw > 2e-4; r++) { let moved = false; for (const [w, s] of [[yaw + dw, off], [yaw - dw, off], [yaw, off + ds], [yaw, off - ds]]) { const v = cost(w, s); if (v < best) { best = v; yaw = w; off = s; moved = true; } } if (!moved) { dw /= 2; ds /= 2; } }
+  if (Math.cos(yaw) < 0) yaw += Math.PI; // middle of the length
+  const C = Math.cos(yaw), S = Math.sin(yaw); let lo = 1e9, hi = -1e9; const across = -mx * S + my * C + (Math.cos(yaw) * 1 >= 0 ? off : -off); for (let i = 0; i < P.length; i += 4) { const q = P[i] * C + P[i + 1] * S; lo = Math.min(lo, q); hi = Math.max(hi, q); } const m = (lo + hi) / 2; return { yaw, x: m * C - across * S, y: m * S + across * C, length: hi - lo };
+}
+/** Moves a camera into the car's own axes (x forward, y left, z up, middle of the car on the ground). `back` turns the car round. */
+export function toCar(cam, ax, back = false) { const w = ax.yaw + (back ? Math.PI : 0), C = Math.cos(w), S = Math.sin(w), R = cam.R, g = ax.z ?? 0; return { ...cam, R: [R[0] * C + R[1] * S, -R[0] * S + R[1] * C, R[2], R[3] * C + R[4] * S, -R[3] * S + R[4] * C, R[5], R[6] * C + R[7] * S, -R[6] * S + R[7] * C, R[8]], t: [R[0] * ax.x + R[1] * ax.y + R[2] * g + cam.t[0], R[3] * ax.x + R[4] * ax.y + R[5] * g + cam.t[1], R[6] * ax.x + R[7] * ax.y + R[8] * g + cam.t[2]] }; }
+/** Makes both sides alike. With few pictures the smaller of both sides is nearer to the truth, with many their mean. */
+export function mirrorField(G, few) { const { f, nx, ny, nz } = G; for (let k = 0; k < nz; k++) for (let j = 0; j < ny / 2; j++) for (let i = 0; i < nx; i++) { const a = (k * ny + j) * nx + i, b = (k * ny + ny - 1 - j) * nx + i, v = few ? Math.min(f[a], f[b]) : (f[a] + f[b]) / 2; f[a] = f[b] = v; } return G; }

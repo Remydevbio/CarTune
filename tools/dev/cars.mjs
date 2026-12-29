@@ -1,0 +1,6 @@
+// Contact sheet of cars. CHROME=<browser> node tools/dev/cars.mjs <out.jpg> "<js that returns jobs>" [columns] [width] [height]   (npm run dev must be running)
+import { chromium } from 'playwright-core'; import { writeFileSync } from 'node:fs';
+const [out, js, cols = 4, w = 480, h = 300] = process.argv.slice(2), b = await chromium.launch({ executablePath: process.env.CHROME, headless: true, args: ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-angle=vulkan', '--disable-vulkan-surface', '--ignore-gpu-blocklist'] }), p = await b.newPage(), errs = new Set();
+p.on('console', (m) => ['error', 'warning'].includes(m.type()) && errs.add(m.text().slice(0, 600))); p.on('pageerror', (e) => errs.add('PAGE ' + (e.stack ?? e).slice(0, 600)));
+await p.goto(`http://localhost:${process.env.PORT ?? 5377}/tools/dev/cars.html`); await p.waitForFunction(() => window.ready, null, { timeout: 30000 }).catch(() => {});
+const r = await p.evaluate(async ([js, c, w, h]) => window.sheet(new Function('CARS', 'stock', js)(CARS, stock), c, w, h), [js, +cols, +w, +h]).catch((e) => { errs.add(e.message); return null; }); if (r) writeFileSync(out, Buffer.from(r.split(',')[1], 'base64')); console.log(out, await p.evaluate(() => window.ready), [...errs].join('\n') || 'no errors'); await b.close();

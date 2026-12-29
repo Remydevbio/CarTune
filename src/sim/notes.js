@@ -1,0 +1,11 @@
+import { F_JUMP, F_BRIDGE, F_TUNNEL } from './surfaces.js';
+const WORD = ['hairpin', 'one', 'two', 'three', 'four', 'five', 'six'], ROUND = [30, 40, 50, 60, 70, 80, 100, 120, 150, 200, 250, 300, 400, 500];
+/** How hard a bend is: 1 slow to 6 nearly flat, 0 a hairpin. */
+export const grade = (c) => (c.radius < 17 && c.angle > 1.9 ? 0 : c.radius < 22 ? 1 : c.radius < 34 ? 2 : c.radius < 52 ? 3 : c.radius < 80 ? 4 : c.radius < 130 ? 5 : 6);
+const loose = { gravel: 'gravel', dirt: 'dirt', mud: 'mud', sand: 'sand', snow: 'snow', ice: 'ice', cobble: 'cobbles', asphalt: 'tarmac', wet: 'wet', concrete: 'concrete' };
+/** Pace notes of a stage: [{ s, kind, dir, g, text, mark }], in order. */
+export function paceNotes(track, SURFS) {
+  const out = [], n = track.n, turns = track.corners.map((c) => ({ ...c, g: grade(c) })).filter((c) => c.angle > 0.2); turns.forEach((c, j) => { const next = turns[j + 1], gap = next ? Math.max(0, next.a - (c.a + c.len)) : 999, long = c.angle > 1.5 && c.g > 1 && c.radius > 30, short = c.angle < 0.5 && c.g < 6, third = Math.floor(c.len / 3); let k1 = 0, k3 = 0; for (let i = 0; i < third; i++) { k1 += Math.abs(track.k[track.W(c.a + i)]); k3 += Math.abs(track.k[track.W(c.a + c.len - 1 - i)]); } const bend = c.len > 26 && k3 > k1 * 1.45 ? 'tightens' : c.len > 26 && k1 > k3 * 1.45 ? 'opens' : ''; const dir = c.dir > 0 ? 'right' : 'left', text = c.g === 0 ? `hairpin ${dir}` : `${dir} ${WORD[c.g]}`; out.push({ s: c.a, end: c.a + c.len, kind: 'bend', dir: c.dir, g: c.g, long, short, bend, text: text + (long ? ' long' : short ? ' short' : '') + (bend ? ` ${bend}` : ''), link: gap < 28 ? 'into' : null, gap: gap < 28 ? 0 : ROUND.reduce((a, b) => (Math.abs(b - gap) < Math.abs(a - gap) ? b : a)) }); });
+  for (let i = 1; i < n; i++) { const a = track.flags[i - 1], b = track.flags[i], add = (kind, text) => out.push({ s: i, end: i, kind, text }); if (b & F_JUMP && !(a & F_JUMP)) add('jump', 'jump'); if (b & F_BRIDGE && !(a & F_BRIDGE)) add('bridge', 'over bridge'); if (b & F_TUNNEL && !(a & F_TUNNEL)) add('tunnel', 'into tunnel'); if (track.surf[i] !== track.surf[i - 1]) add('surface', `on ${loose[SURFS[track.surf[i]]] ?? SURFS[track.surf[i]]}`); }
+  return out.sort((a, b) => a.s - b.s);
+}

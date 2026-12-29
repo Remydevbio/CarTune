@@ -1,0 +1,28 @@
+import * as THREE from 'three/webgpu';
+import { clamp, smooth, wrapPi } from '../sim/rng.js';
+const V = () => new THREE.Vector3(), A = V(), B = V(), C = V(), Y = new THREE.Vector3(0, 1, 0);
+export const VIEWS = [{ id: 'near', name: 'Behind', back: 4.9, up: 1.75, look: 0.85, fov: 60 }, { id: 'far', name: 'Further back', back: 6.9, up: 2.5, look: 0.9, fov: 58 }, { id: 'hood', name: 'Bonnet', on: true, fov: 66 }, { id: 'bumper', name: 'Bumper', on: true, fov: 72 }];
+
+/** Chase camera that follows where the car is going more than where it points, so slides are seen from the side. */
+export class Cam {
+  constructor() { this.cam = new THREE.PerspectiveCamera(60, 1.8, 0.12, 9000); this.dir = V(); this.up = new THREE.Vector3(0, 1, 0); this.shake = 0; this.t = 0; this.first = true; this.mode = 0; this.fov = 60; this.roll = 0; this.side = 0; this.turn = 0; this.g = [0, 0]; }
+  get view() { return VIEWS[this.mode]; }
+  next() { this.mode = (this.mode + 1) % VIEWS.length; this.first = true; return this.view; }
+  kick(a) { this.shake = Math.min(1.3, this.shake + a); }
+  /** c: car of the simulation; o: { p, q } of its model; yaw: looking around with the stick or a thumb (radians). */
+  update(dt, c, o, { floor = null, calm = 1, yaw = 0, back = false } = {}) {
+    const v = this.view, cam = this.cam, e = (r) => (this.first ? 1 : 1 - Math.exp(-r * dt)), sp = c.speed, fast = clamp(sp / 48, 0, 1.2); this.t += dt; this.shake = Math.max(0, this.shake - dt * 2.6); const rough = c.onG ? (c.surf?.rough ?? 0) * 60 : 0, j = (this.shake ** 2 * 0.09 + rough * fast * 0.012 + fast ** 3 * 0.003) * calm;
+    const Z = A.set(...c.Z), b = wrapPi(c.beta), wide = cam.aspect < 1 ? 1.28 : cam.aspect > 1.9 ? 1 - Math.min(0.12, (cam.aspect - 1.9) * 0.34) : 1; this.g[0] += (c.g[0] - this.g[0]) * e(5); this.g[1] += (c.g[1] - this.g[1]) * e(5);
+    if (v.on) {
+      const s = c.p, hood = v.id === 'hood', y = hood ? s.roof * 0.8 : 0.52, z = hood ? 0.42 : s.zTip - 0.08; cam.position.set(0, y, z).applyQuaternion(o.q).add(o.p); B.set(0, y - 0.02, z + 10).applyQuaternion(o.q).add(o.p); this.turn += (-b * smooth(3, 12, sp) * 0.35 * (Math.abs(b) < 1.6 ? 1 : 0) - this.turn) * e(5); C.set(0, 1, 0).applyQuaternion(o.q); B.sub(cam.position).applyAxisAngle(C, (back ? Math.PI : 0) + yaw - this.turn).add(cam.position); if (back) cam.position.addScaledVector(Z, -(s.zTip - s.zTail) * (hood ? 0.35 : 0.98)); cam.position.addScaledVector(C, Math.sin(this.t * 83) * j * 0.5); cam.up.copy(C).lerp(Y, 0.35).normalize(); cam.lookAt(B);
+    } else {
+      const go = smooth(2.5, 8, sp) * (c.vz > -1 ? 1 : 0), way = B.set(c.v[0], c.v[1], c.v[2]).normalize(), share = go * (0.62 + 0.2 * smooth(0.25, 0.8, Math.abs(b))); A.set(...c.Z).lerp(way, share); A.y *= c.onG ? 0.75 : 0.35; A.normalize(); this.dir.lerp(A, e(sp < 3 ? 3.5 : 7.5)).normalize();
+      this.up.lerp(C.set(...c.Y).lerp(Y, 0.7), e(5)).normalize(); const swing = Math.sin(clamp(b, -1.5, 1.5)) * go; this.side += (swing * 0.75 - this.side) * e(3.2); this.roll += ((clamp(this.g[0], -1, 1) * 0.03 + swing * 0.03) * calm - this.roll) * e(4);
+      const d = C.copy(this.dir), turn = yaw + (back ? Math.PI : 0); if (turn) d.applyAxisAngle(Y, turn); const long = (c.p.zTip - c.p.zTail - 4.2) * 0.5, right = B.crossVectors(d, this.up).normalize(), dist = v.back + long + fast * 0.35 - clamp(this.g[1], -1, 1) * 0.32 * calm, tall = Math.max(0, c.p.roof - 1.35); cam.position.copy(o.p).addScaledVector(d, -dist).addScaledVector(Y, v.up + tall * 0.7).addScaledVector(right, this.side * 0.9); if (floor) { const g = floor(cam.position.x, cam.position.z); if (cam.position.y < g + 0.55) cam.position.y = g + 0.55; }
+      cam.position.y += (Math.sin(this.t * 83) + Math.sin(this.t * 131 + 2)) * j; cam.position.addScaledVector(right, Math.sin(this.t * 71 + 1) * j); cam.up.copy(this.up).addScaledVector(right, this.roll).normalize(); cam.lookAt(A.copy(o.p).addScaledVector(d, 7).addScaledVector(Y, v.look + tall * 0.5).addScaledVector(right, -this.side * 0.8));
+    }
+    this.fov += (v.fov + 17 * smooth(0.15, 1.1, fast) * (0.5 + 0.5 * calm) - this.fov) * e(3); cam.fov = this.fov * wide; cam.updateProjectionMatrix(); this.first = false;
+  }
+  /** Slowly round the car, for the start and the finish. */
+  orbit(t, o, { dist = 6.2, h = 1.6, look = 0.6, speed = 0.22, from = 0.6 } = {}, floor = null) { const a = from + t * speed, cam = this.cam; cam.position.set(o.p.x + Math.sin(a) * dist, o.p.y + h, o.p.z + Math.cos(a) * dist); if (floor) { const g = floor(cam.position.x, cam.position.z) + 0.5; if (cam.position.y < g) cam.position.y = g; } cam.up.set(0, 1, 0); cam.lookAt(o.p.x, o.p.y + look, o.p.z); cam.fov = cam.aspect < 1 ? 62 : 46; cam.updateProjectionMatrix(); this.first = true; }
+}

@@ -1,0 +1,23 @@
+import { shell, cabin } from './shape.js';
+import { details, oneSided } from './details.js';
+import { parts, pipes } from './parts.js';
+import { wheel, brake } from './wheels.js';
+import { M } from './soup.js';
+import { CAR } from '../data/cars.js';
+
+export const WIDE = { '': 0, wide: 0.03, bolt: 0.045, huge: 0.085 };
+/** Everything a car is made of, as plain arrays. No three.js in here, so it also runs in a worker and in the tests. */
+export function assemble(look, q = 1) {
+  const l = { ...look }, wide = WIDE[l.arches ?? ''] ?? 0; l.wide = wide; l.lower = l.lower ?? 0; l.tyre = l.tyre ?? 0; l.offset = (l.offset ?? 0) + (l.arches === 'bolt' ? 0.025 : 0);
+  const g = shell(l.front, l.body, l.rear, l, q); g.elec = !!CAR[l.body].drive.electric; cabin(g, l); details(g, l, q); parts(g, l, q); g.s.mirror(); oneSided(g.s, g, l, q); pipes(g.s, g, l, q);
+  const size = l.rimSize ?? 0.7, knobs = !!l.knobs, wf = wheel(g.rF, g.tw.f, l.rim ?? 'six', { size, q, knobs }), wr = Math.abs(g.rF - g.rR) + Math.abs(g.tw.f - g.tw.r) < 1e-6 ? wf : wheel(g.rR, g.tw.r, l.rim ?? 'six', { size, q, knobs });
+  const box = { x: 0, y0: 9, y1: 0, z0: 9, z1: -9 }; for (let i = 0; i < g.s.count * 3; i += 3) { box.x = Math.max(box.x, g.s.p[i]); box.y0 = Math.min(box.y0, g.s.p[i + 1]); box.y1 = Math.max(box.y1, g.s.p[i + 1]); box.z0 = Math.min(box.z0, g.s.p[i + 2]); box.z1 = Math.max(box.z1, g.s.p[i + 2]); }
+  return {
+    body: g.s.pack((m) => m !== M.glass), glass: g.s.pack((m) => m === M.glass), wheelF: wf.pack(), wheelR: wr === wf ? null : wr.pack(), brakeF: q > 0.4 ? brake(g.rF, size, q).pack() : null, brakeR: q > 0.4 ? brake(g.rR, size, q).pack() : null,
+    spec: { wb: g.wb, zF: g.zFA, zR: g.zRA, xF: g.hub.f, xR: g.hub.r, rF: g.rF, rR: g.rR, wF: g.tw.f, wR: g.tw.r, lower: l.lower, zTip: g.zTip, zTail: g.zTail, box, exits: g.exits, lamps: lampSpots(g), roof: g.R0[1], seat: g.seat, belt: g.belt(0), bot: g.bot(0), doorZ: (g.zC + g.zD) / 2 },
+  };
+}
+function lampSpots(g) { const pos = (l, dir) => { const [x, y] = l[0] === 'bar' ? [l[3] * 0.7, l[1]] : [Math.min(l[1], g.w(dir > 0 ? g.zTip - 0.2 : g.zTail + 0.2) * 0.86), l[2]]; return [x, y, dir > 0 ? g.nose(x, y) : g.stern(x, y)]; }; return { front: (g.F.lamps ?? []).slice(0, 1).map((l) => pos(l, 1)), rear: (g.R.lamps ?? []).slice(0, 2).map((l) => pos(l, -1)) }; }
+/** The car as it leaves the factory. */
+const RIMS_OF = { hachi: 'steel', sylph: 'twin', rotaro: 'star', raijin: 'six', sora: 'star', komachi: 'swirl', kaido: 'steel', tengu: 'twin', bison: 'slot', stallion: 'slot', viperine: 'tri', hoss: 'slot', ratrod: 'steel', lowboy: 'moon', fiftyfive: 'steel', hauler: 'crag', tegel: 'ten', karat: 'mesh', autobahn: 'wye', boxer: 'star', pocket: 'swirl', brute: 'fan', button: 'slot', cinque: 'steel', krabbel: 'steel', cuneo: 'slot', vortex: 'claw', duchess: 'wire', lm9: 'fine', klotz: 'steel', polygon: 'fan', alpin: 'tri' };
+export const stock = (id) => ({ front: id, body: id, rear: id, paint: CAR[id].color[0], second: CAR[id].color[1], finish: ['hachi', 'kaido', 'button', 'krabbel', 'fiftyfive', 'brute', 'lm9'].includes(id) ? 'gloss' : ['klotz', 'polygon', 'ratrod'].includes(id) ? 'satin' : 'metal', rim: RIMS_OF[id] ?? 'six', rimColor: ['kaido', 'cinque', 'krabbel', 'fiftyfive', 'ratrod', 'brute'].includes(id) ? '#e8e4d8' : ['hauler', 'klotz', 'polygon', 'vortex'].includes(id) ? '#1b1c1e' : '#b9bdc2', rimSize: ['kaido', 'cinque', 'krabbel', 'hauler', 'klotz', 'ratrod', 'fiftyfive', 'lowboy', 'button', 'hachi'].includes(id) ? 0.62 : ['bison', 'stallion', 'hoss', 'duchess', 'alpin', 'karat', 'pocket', 'komachi', 'tegel', 'cuneo'].includes(id) ? 0.66 : 0.73, knobs: ['hauler', 'klotz'].includes(id) });

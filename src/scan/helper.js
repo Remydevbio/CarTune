@@ -1,0 +1,8 @@
+import { makeTasks } from './tasks.js';
+import { loadNet } from './net.js';
+/** A worker that looks at pictures. It talks to the chief through a port, because not every browser lets workers start workers. */
+let T = null, queue = Promise.resolve(); const open = new Map();
+/** Pictures stay decoded for a moment: the same one is mostly read several times in a row. Reads wait for each other, so none is let go while in use. */
+async function bitmap(list, i) { let b = open.get(i); if (!b) { while (open.size >= 2) { const [k, old] = open.entries().next().value; open.delete(k); old.then((x) => x.close?.()).catch(() => {}); } b = createImageBitmap(list[i].blob); open.set(i, b); } return b; }
+const source = (list) => ({ info: (i) => ({ w: list[i].w, h: list[i].h }), read: (i, x, y, w, h, W, H) => (queue = queue.catch(() => {}).then(async () => { const b = await bitmap(list, i), c = new OffscreenCanvas(W, H), g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(b, x, y, w, h, 0, 0, W, H); return g.getImageData(0, 0, W, H).data; })) });
+self.onmessage = ({ data: { port } }) => { port.onmessage = async ({ data: { id, job, args } }) => { try { if (job === 'start') { let net = !!args.files; if (net) try { await loadNet(args.base, { files: args.files }); } catch (e) { net = false; console.warn('outline network:', e?.message?.slice(0, 200)); } T = makeTasks(source(args.shots)); port.postMessage({ id, value: { net } }); } else port.postMessage({ id, value: await T[job](args) }); } catch (e) { port.postMessage({ id, error: String(e?.message ?? e).slice(0, 300) }); } }; };
