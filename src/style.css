@@ -29,7 +29,7 @@ b, strong { font-weight: 720; }
 .cash small { font-weight: 450; color: var(--mute); margin-left: 0.35em; }
 .scroll { overflow: auto; min-height: 0; flex: 1; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: var(--hair) transparent; }
 .rowbtn { display: grid; grid-template-columns: 4.2em 1fr auto; width: 100%; border-bottom: 2px solid var(--rule); min-height: 4.4em; align-items: stretch; background: var(--paper); }
-.rowbtn > * { padding: 0.55em 0.8em; min-width: 0; } .rowbtn > :first-child { border-right: 2px solid var(--rule); display: grid; place-items: center; padding: 0.3em; } .rowbtn .r { display: grid; align-content: center; justify-items: end; gap: 0.15em; text-align: right; }
+.rowbtn > * { padding: 0.55em 0.8em; min-width: 0; } .rowbtn > :first-child { border-right: 2px solid var(--rule); display: grid; place-items: center; padding: 0.3em; } .rowbtn > :first-child img { width: 100%; max-width: 58px; } .rowbtn .r { display: grid; align-content: center; justify-items: end; gap: 0.15em; text-align: right; }
 .rowbtn .m { align-self: center; } .rowbtn .m b { display: block; font-size: 1.12em; line-height: 1.2; font-stretch: 100%; } .rowbtn .m span { color: var(--mute); line-height: 1.3; display: block; } .rowbtn .map { width: 3.2em; height: 3.2em; } .rowbtn:disabled { color: var(--mute); background: var(--page); }
 .rowbtn.main b { font-size: 1.45em; font-weight: 780; font-stretch: 112%; }
 .home h1 { font-size: clamp(2.6em, 7.2vh + 1.2vw, 5.6em); line-height: 0.9; font-weight: 860; font-stretch: 125%; letter-spacing: -0.035em; padding: 0.24em 0.22em 0.16em; border-bottom: 2px solid var(--rule); } .home h1 em { font-style: normal; color: var(--red); }

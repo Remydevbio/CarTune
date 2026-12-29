@@ -12,7 +12,7 @@ export const PARTS = {
   lamps: { name: 'Extra lamps', group: 'front', at: 'front', list: [p('', 'None'), p('two', 'Two rally lamps', 500, { kg: 3 }), p('four', 'Four rally lamps', 900, { kg: 6 }), p('six', 'Six rally lamps', 1300, { kg: 9 }), p('fog', 'Fog lamps', 300, { kg: 2 }), p('led', 'Light strip', 700, { kg: 3 })] },
   tow: { name: 'Tow hook', group: 'front', at: 'front', list: [p('', 'None'), p('strap', 'Tow strap', 60), p('ring', 'Tow ring', 90)] },
   // --- bonnet
-  scoop: { name: 'Scoop', group: 'bonnet', at: 'hood', list: [p('', 'As built'), p('scoop', 'Scoop', 500, { kw: 0.01 }), p('shaker', 'Shaker', 1200, { kw: 0.02 }), p('twin', 'Two small scoops', 650, { kw: 0.012 }), p('cowl', 'Cowl hood', 800, { kw: 0.015 }), p('snorkel', 'Snorkel', 550, { kg: 3, kw: 0.005 })] },
+  scoop: { name: 'Scoop', group: 'bonnet', at: 'hood', list: [p('', 'As built'), p('scoop', 'Scoop', 500, { kw: 0.01 }), p('shaker', 'Shaker', 1200, { kw: 0.02 }), p('hat', 'Bug catcher', 1400, { kw: 0.024, kg: 6 }), p('twin', 'Two small scoops', 650, { kw: 0.012 }), p('cowl', 'Cowl hood', 800, { kw: 0.015 }), p('snorkel', 'Snorkel', 550, { kg: 3, kw: 0.005 })] },
   vents: { name: 'Vents', group: 'bonnet', at: 'hood', list: [p('', 'As built'), p('vents', 'Gills', 600, { df: 0.05 }), p('louvres', 'Louvres', 700, { df: 0.05 }), p('exits', 'Radiator exits', 1300, { df: 0.12 })] },
   pins: { name: 'On top', group: 'bonnet', at: 'hood', list: [p('', 'None'), p('pins', 'Bonnet pins', 80), p('straps', 'Leather straps', 140), p('figure', 'Chrome figure', 300), p('horns', 'Long horns', 420, { kg: 2 })] },
   // --- sides

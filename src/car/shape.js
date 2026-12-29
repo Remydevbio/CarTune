@@ -1,13 +1,13 @@
-import { Soup, M, curve, clamp, lerp, smooth, smax, rbox } from './soup.js';
+import { Soup, M, curve, clamp, lerp, smooth, smax, rbox, within } from './soup.js';
 import { CAR } from '../data/cars.js';
 
 /**
  * A car is three pieces, each from any car: front (nose to windscreen), body (cabin) and rear. A piece is only a set of
  * measurements. The curves that make the surface run through the measurements of all three, so any mix is one smooth body.
- * Metres; x to the left, y up, z forward; z = 0 half way between the axles, y = 0 on the road.
+ * Each of the three may also be given as the measurements themselves. Metres; x to the left, y up, z forward; z = 0 half way between the axles, y = 0 on the road.
  */
 export function plan(front, body, rear) {
-  const F = CAR[front].front, B = CAR[body].body, R = CAR[rear].rear, wb = F.axle + B.len + R.axle, zFA = wb / 2, zRA = -wb / 2, zC = zFA - F.axle, zD = zRA + R.axle, zTip = zC + F.len, zTail = zD - R.len;
+  const F = front.len ? front : CAR[front].front, B = body.len ? body : CAR[body].body, R = rear.len ? rear : CAR[rear].rear, wb = F.axle + B.len + R.axle, zFA = wb / 2, zRA = -wb / 2, zC = zFA - F.axle, zD = zRA + R.axle, zTip = zC + F.len, zTail = zD - R.len;
   // keys that lie very close together would make a step: the one marked with a 1 (or the later one) wins
   const keys = (list) => { const a = list.sort((x, y) => x[0] - y[0]), out = []; for (const k of a) { const l = out[out.length - 1]; if (l && k[0] - l[0] < 0.22) { if (k[2]) out[out.length - 1] = k; } else out.push(k); } return curve(out); };
   const mid = (zC + zD) / 2, cowl = (F.belt[0] + B.belt[0]) / 2, deck = (R.belt[0] + B.belt[2]) / 2;
@@ -50,6 +50,7 @@ export function shell(front, body, rear, look = {}, q = 1) {
     P.push(col); X.push(aux);
   }
   const id = s.grid(P, M.paint, { aux: (c, r) => X[c][r] }), rows = P[0].length; outward(s, id[Math.floor(o.n / 2)][3 + Math.floor(nW / 2)], 0, 0);
+  if (look.bare) return Object.assign(g, { s, H, q, rs, rF, rR, hub: { f: w(zFA) + (F.open ? 0 : flareF * 0.72 - (F.sink ?? 0.015)) - (F.tw ?? 0.21) / 2, r: w(zRA) + (R.open ? 0 : flareR * 0.72 - (R.sink ?? 0.015)) - (R.tw ?? 0.23) / 2 }, tw: { f: F.tw ?? 0.21, r: R.tw ?? 0.23 } }); // only the surface, always with the same corners: for fitting a shape to pictures
   for (let c = 0; c < o.n; c++) for (let r = 0; r < rows; r++) { const v = id[c][r], i = v * 3, k = X[c][r][2]; if (k === 3 && r > 3 + nW + nS + 1) { const [x, , z] = P[c][r], d = 0.02, dx = (H(x + d, z) - H(x - d, z)) / (2 * d), dz = (H(x, z + d) - H(x, z - d)) / (2 * d), l = Math.hypot(dx, 1, dz); s.n[i] = -dx / l; s.n[i + 1] = 1 / l; s.n[i + 2] = -dz / l; } if (k === 0 && r < 2) { s.n[i] = 0; s.n[i + 1] = -1; s.n[i + 2] = 0; } } seam(s, 0);
 
   // where the surface is, for everything that gets bolted on
@@ -83,10 +84,14 @@ export function cabin(g, look = {}) {
     P.push(col); X.push(aux);
   }
   const v0 = s.count, t0 = s.m.length, id = s.grid(P, 30, { aux: (c, r) => X[c][r] }); outward(s, id[Math.floor(base.n / 2)][Math.floor(nW / 2)], v0, t0); seam(s, v0);
+  if (look.bare) return Object.assign(g, { z0, z1, rz0, rz1, R0 });
   const pa = B.pa ?? 0.045, pc = B.pc ?? 0.1, slant = B.slant ?? 0, lo = B.lo ?? 0.035, hi = Math.max(B.hi ?? 0.035, rr * 1.25 + 0.008), r = B.soft ?? 0.07, span = (y, L) => Math.max(lo - y, y - (L - hi)), wind = (a, y, L) => smax(pa - a, span(y, L), r), rear = (c, y, L) => smax((B.pr ?? 0.06) - c, span(y, L), r), doors = (a, c, y, L) => smax(smax(a + pa * 0.8, c + pc + slant * (y / L), r), span(y, L), r * 0.8);
   const all = (a, h, c, L) => (L > 0.02 ? Math.min(wind(a, h, L), B.noRear ? 1 : rear(c, h, L), doors(a, c, h, L)) : 0.2);
   if (B.type === 'open') { s.cut(30, 29, (x, y, z, nx, ny, nz, a, h, c, L) => (L > 0.02 ? a + 0.05 : -1)); s.drop(29); s.cut(30, M.glass, (x, y, z, nx, ny, nz, a, h, c, L) => (L > 0.02 ? smax(pa * 0.55 - a, Math.max(0.03 - h, h - (L - 0.03)), 0.05) : 1)); for (let i = 0; i < s.m.length; i++) if (s.m[i] === 30) s.m[i] = M.black; }
-  else {
+  else if (B.glass) { // windows measured on a photographed car: outlines on the side [from the middle of the cabin, height] and on the screens [across, from the middle or height]
+    const G = B.glass, zm = (zC + zD) / 2, yb = g.belt(zm), k = (B.roof[1] - yb) / Math.max(0.05, B.roof[1] - chop - yb), up = (y) => (y > yb ? yb + (y - yb) * k : y), end = (P, x, y, z) => (P.on === 'top' ? within(P.pts, x, z - zm) : within(P.pts, x, up(y))), pane = (x, y, z, nx, ny, nz) => { let d = 0.2; for (const P of G.side) d = Math.min(d, Math.max(within(P, z - zm, up(y)), (0.35 - Math.abs(nx)) * 0.4)); if (G.front && z > zm) d = Math.min(d, Math.max(end(G.front, x, y, z), (0.1 - nz) * 0.4)); if (G.rear && z < zm) d = Math.min(d, Math.max(end(G.rear, x, y, z), (0.06 + nz) * 0.4)); return d; };
+    s.cut(30, M.glass, pane); s.cut(30, M.black, (...v) => pane(...v) - 0.013); for (let i = 0; i < s.m.length; i++) if (s.m[i] === 30) s.m[i] = M.paint;
+  } else {
     s.cut(30, M.glass, (x, y, z, nx, ny, nz, a, h, c, L) => all(a, h, c, L)); s.cut(30, M.black, (x, y, z, nx, ny, nz, a, h, c, L) => all(a, h, c, L) - 0.014);
     for (const f of B.posts ?? [0.5]) { const zp = lerp(rz0, rz1, f), k = B.lean ?? 0.12; s.cut(M.glass, M.black, (x, y, z, nx, ny, nz, a, h, c, L) => (a < 0 && c < 0 && L > 0.02 ? Math.abs(z - zp - k * (h / L - 0.5)) - 0.028 : 1)); }
     for (let i = 0; i < s.m.length; i++) if (s.m[i] === 30) s.m[i] = M.paint;

@@ -6,7 +6,7 @@ It runs on PC, Android and iOS from any static web host, can be installed, and i
 
 ## Drifting
 
-Press the hand brake while you steer, dab the brake into a bend, or throw the car on loose ground: it slides, and it does not spin. Steering in gives more angle, steering against it gives less, and holding against it swings the car over to the other side (a *flick*).
+There is no drift button. Turn in and dab the brake, lift the foot, or floor it in the bend: the tail comes round, and it does not spin. Steering in and more gas give more angle, less of both brings the car back, and steering hard against the slide swings it over to the other side (a *flick*). The hand brake is there for hairpins, but nothing needs it.
 
 A slide charges up in three steps: blue, orange, pink. Straighten up and the charge kicks you out of the bend. Sliding, clipping the inside of a bend and brushing walls fill the boost. Chains of slides multiply in drift events; a knock costs the multiplier.
 
@@ -16,6 +16,8 @@ A slide charges up in three steps: blue, orange, pink. Straighten up and the cha
 - **More than 120 bolt-on parts in 27 places.** Every place takes its own part, so a splitter, canards, a bull bar and rally lamps go on the same nose. Parts change how the car drives.
 - **Ten kinds of upgrades with five steps each**, five for power (engine, turbo, intake and exhaust, electronics, nitro) and five for the car (weight, suspension, brakes, gearbox, tyre rubber).
 - **15 stages**: ten circuits with laps of about a minute (race track, harbour, airfield, lake road, touge, neon city, canyon, ice, rallycross, coast) and five rally specials of two to three minutes (forest, mountain pass at night, snow, savannah, ash highlands).
+- **Coins** from races and from driving well (slides, flicks, clipped bends, overtaking) buy cars, parts and upgrades.
+- **Seven views**, five of them from outside: behind, high, drone, drift, low, bonnet and bumper.
 - **A season of five years** with races, duels, drift events, laps against the clock and rally specials, plus every stage on its own.
 - **Arcade driving, or a simulation** with full help, a drift aid or none. Times and points are kept apart.
 - **The toy scanner**: see below.
@@ -24,11 +26,13 @@ A slide charges up in three steps: blue, orange, pink. Straighten up and the cha
 
 Open *Scan a toy car* in the game. Everything happens on the device; no picture is sent anywhere.
 
+The game does not paste the photos onto the car. It measures the toy, builds it anew from the same kind of body the other cars have, and draws its paint, stripes, lettering, windows, chrome and wheels in a few clean colours. So a scanned car is a car like any other: it can be painted, tuned, fitted with parts, and its front, body and rear mixed with those of other cars. Small details are left out on purpose.
+
 | Way | What you do | Result |
 | --- | --- | --- |
 | Round the car, with the mat | Print the mat (A4), put the car on it, walk round it. The game takes the pictures by itself. | best |
 | Round the car, without the mat | The same on a plain background. | good |
-| Nine photos | Front, rear, both sides, top, four corners. | good, less detail |
+| Nine photos | Front, rear, both sides, top, four corners. Leave the car where it is and walk round it. | good |
 | Files | Choose a video or photos, for example on a PC. | as above |
 
 The camera shows a see-through car at the place and size your toy should have, seen from the right side, and says when to go higher or lower. It keeps you about 30 cm away: closer than that most phones cannot focus, and front and tail are never sharp together. Where the browser allows it (Chrome on Android), the game focuses on the car by itself, there is a focus wheel, and every photo is put together from three with different focus, so that the whole car is sharp. Tapping the picture focuses there. With several lenses on the back of the phone, a button changes between them.
@@ -43,7 +47,7 @@ The camera needs a secure page (`https://`), which GitHub Pages is. The first sc
 | --- | --- | --- |
 | Gas, brake | arrows or W, S | triggers |
 | Steer | arrows or A, D | left stick |
-| Drift, hand brake | space | A |
+| Hand brake (not needed for drifting) | space | A |
 | Boost | shift, N | X, B |
 | Gears by hand | Q, E | shoulder buttons |
 | Camera | C | Y |

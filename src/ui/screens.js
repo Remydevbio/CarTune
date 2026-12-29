@@ -1,3 +1,4 @@
+import { isToy } from '../data/toys.js';
 import { esc, time, num, coin } from './dom.js';
 import { ICON, outline, starRow } from './icons.js';
 import { save, keep, wipe, exportText, importText, current, specOf, pointsOf, classOfCar, hasTyre, buyTyre, addCar, carPrice, stockRating, arcade, records } from '../save.js';
@@ -11,11 +12,12 @@ import { LIMIT, rating, setup, classOf } from '../sim/setup.js';
 import { CAR } from '../data/cars.js';
 import { canFull, fullscreen, install, canInstall, installed, isApple } from './device.js';
 const BASE = import.meta.env?.BASE_URL ?? '/';
-export const shot = (id) => `${BASE}assets/shots/${id}.webp`, thumb = (id) => `${BASE}assets/cars/${id}.webp`;
+const NONE = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+export const shot = (id) => `${BASE}assets/shots/${id}.webp`, thumb = (id) => (isToy(id) ? save.toys[id]?.thumb ?? NONE : `${BASE}assets/cars/${id}.webp`);
 export const top = (title, { back = true, cash = true, more = '' } = {}) => `<div class="top">${back ? `<button class="iconbtn" data-act="back" aria-label="Back">${ICON.back}</button>` : ''}<h2>${title}</h2>${more}${cash ? `<div class="cash" data-cash>${coin(save.credits)}</div>` : ''}</div>`;
 export const badge = (c) => `<span class="badge ${c}">${c}</span>`;
 const press = (on) => `aria-pressed="${!!on}"`;
-export const carCard = (car) => { if (!car) return ''; const p = specOf(car, 'sport'), r = rating(p), c = classOf(r); return `<div class="card sheet"><div class="badge ${c}">${c}</div><div><b>${esc(car.name)}</b><small>${car.scan ? 'Scanned from a toy' : car.look.front === car.look.body && car.look.body === car.look.rear ? `${r} points` : `${r} points, built from ${new Set([car.look.front, car.look.body, car.look.rear]).size} cars`}</small></div><div><small>Power</small><b>${Math.round(p.kw * 1.36)} hp</b></div><div><small>Weight</small><b>${Math.round(p.kg)} kg</b></div><div><small>Drive</small><b>${{ rwd: 'Rear', fwd: 'Front', awd: 'All four' }[p.drive]}</b></div></div>`; };
+export const carCard = (car) => { if (!car) return ''; const p = specOf(car, 'sport'), r = rating(p), c = classOf(r); return `<div class="card sheet"><div class="badge ${c}">${c}</div><div><b>${esc(car.name)}</b><small>${car.scan || isToy(car.look.body) ? 'Scanned from a toy' : car.look.front === car.look.body && car.look.body === car.look.rear ? `${r} points` : `${r} points, built from ${new Set([car.look.front, car.look.body, car.look.rear]).size} cars`}</small></div><div><small>Power</small><b>${Math.round(p.kw * 1.36)} hp</b></div><div><small>Weight</small><b>${Math.round(p.kg)} kg</b></div><div><small>Drive</small><b>${{ rwd: 'Rear', fwd: 'Front', awd: 'All four' }[p.drive]}</b></div></div>`; };
 
 export const SCREENS = {
   /** First visit: which car to start with. */

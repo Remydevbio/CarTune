@@ -6,7 +6,7 @@ Plain JavaScript modules, three.js (`three/webgpu`, falls back to WebGL2 by itse
 | --- | --- |
 | `src/data` | cars, parts, stages, looks of the landscape, season |
 | `src/sim` | physics, track, world, computer drivers, race rules, drift points. No three.js, runs in Node. |
-| `src/car` | builds a car mesh from a look (`front`, `body`, `rear`, parts) or from a scan |
+| `src/car` | builds a car mesh from a look (`front`, `body`, `rear`, parts); scanned toys are looks as well |
 | `src/render` | landscape, road, plants, effects, camera, garage |
 | `src/scan` | the toy scanner. No three.js, runs in workers and in Node. |
 | `src/ui` | screens, race display, scan camera |
@@ -17,7 +17,7 @@ Plain JavaScript modules, three.js (`three/webgpu`, falls back to WebGL2 by itse
 
 240 steps per second, always the same result for the same input. A body with six degrees of freedom on four sprung wheels; tyre force from combined slip, so throttle, brake and steering share the grip. Axes: x left, y up, z forward, metres. `s` is the way along the track, `d` the distance to the right of its middle. In the simulation, driving aids only change the steering and the pedals, never the forces.
 
-`arcade.js` is the arcade driving of the player's car. It uses the same body, springs, ground and collisions, but replaces the tyre forces: the way of the car is steered directly, a slide is a state with a side, an angle and a charge (`Glide`), and `arcadeSpec` gives every car in the race more power and hold. Rivals keep simulated tyres with these numbers and are held near the player by `Race._chase`.
+`arcade.js` is the arcade driving of the player's car. It uses the same body, springs, ground and collisions, but replaces the tyre forces: two axles hold or let go depending on steering, gas, brake and a lifted foot, a slide is the angle at which they balance (`Glide` remembers its charge), and `arcadeSpec` gives every car in the race more power and hold. Rivals keep simulated tyres with these numbers and are held near the player by `Race._chase`.
 
 `tools/dev/par.mjs` measures the target times of the season (`src/data/par.js`) for both ways of driving; run it again after changing physics or stages. `tools/dev/pilot.js` is a scripted person with slow hands: `arcade.mjs` lets it drive single stages, `season.mjs` every event of the season against the real rivals. `tools/dev/slide.mjs` lets a driver slide round a stage and prints the drift points.
 
@@ -31,9 +31,14 @@ Plain JavaScript modules, three.js (`three/webgpu`, falls back to WebGL2 by itse
 1. `media.js` reads photos or picks the sharpest pictures of a film.
 2. With the mat: `markers.js` finds the printed squares, `camera.js` works out lens and camera places. Without: `free.js` and `solve.js` look for the camera places at which all outlines fit one body; the phone's sensors help if there are any.
 3. `net.js` and `mask.js` cut the car out of every picture (outline network, colour of the paper, colours of the car).
-4. `hull.js` carves the body, `scan.js` finds its axes and makes both sides alike.
-5. `bake.js` and `finish.js` simplify it, unfold it and paint it from the pictures. `wheels.js` cuts the wheel arches.
-6. `file.js` and `adopt.js` store it (IndexedDB, or a `.toycar` file).
+4. `hull.js` carves a rough body, `scan.js` finds its axes, `wheels.js` looks for the wheels in a photo straightened onto the side of the car. `finish.js` shows this first look so that the wheels can be checked. The carved body is thrown away afterwards.
+5. `fit.js` measures: it changes the numbers of a car as in `src/data/cars.js` (and the places of the cameras) until its outline agrees with the outlines in all pictures. A bonnet scoop is solved together with the rest. The outline of a picture from above hardly shows a tilt, so `above.js` places those pictures by comparing their colours with the other pictures and the left half with the right.
+6. `flat.js` lays the measured car out as five flat sheets (sides, top, front, rear), `redraw.js` collects the colour of every place from all pictures, takes away light, shade and shine, and sorts it into a few flat colours: paint, dark, chrome and whatever is printed. For this step `chief.js` cuts the pictures again from the stored photos, sharper than the ones used for measuring. A lighter patch is print only if it ends at a sharp edge. `panes.js` turns the dark patches of the cabin into windows (a pale stripe over the roof is no window), `extras.js` picks rims, scoops, motors and spoilers from the parts of the game.
+7. `toy.js` leads steps 5 and 6 and returns the toy: measurements for front, body and rear, a print (the five sheets, packed by `src/car/runs.js`) and a look. `file.js` and `adopt.js` store it, or write a `.toycar` file.
+
+`src/data/toys.js` adds toys to the list of cars, so shapes can be mixed. `src/car/print.js` puts the print on the body, whatever its length. Measurements and look are in the save, prints in IndexedDB under the id of the toy; a car without its print is plain in its paint. Files of the first version, with a photographed skin, can still be opened.
+
+`tests/toy.test.mjs` draws cars with known measurements and checks that they are found again.
 
 `run.js` leads this from the page: one worker (`chief.js`) and a few helpers. Axes here: X forward, Y left, Z up, millimetres.
 

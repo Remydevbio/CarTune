@@ -32,7 +32,7 @@ export function details(g, look, q = 1) {
 
   // lines between the panels
   const line = (f, only) => s.line(M.paint, M.gap, f, 0.0042, only), side = (A, b, c, m) => m.a[A * 4 + 2] > 0.6 && m.a[A * 4 + 2] < 2.6 && m.a[b * 4 + 2] < 2.6 && m.a[c * 4 + 2] < 2.6, lid = (A, b, c, m) => Math.min(m.a[A * 4 + 2], m.a[b * 4 + 2], m.a[c * 4 + 2]) > 1.6 && Math.max(m.a[A * 4 + 2], m.a[b * 4 + 2]) < 4, post = (i) => lerp(g.rz0, g.rz1, B.posts[i]) - (B.lean ?? 0.12) * 0.5;
-  if (q > 0.6) {
+  if (q > 0.6 && !B.clean) {
     const z1 = Math.min(zC - 0.02, zFA - rF - 0.12), door = (a, b) => { const zm = (a + b) / 2, hw = (b - a) / 2, y0 = bot(zm) + 0.09, y1 = belt(zm) + 0.3; line((x, y, z) => rbox(z - zm - 0.05 * Math.sin((y - y0) * 3), y - (y0 + y1) / 2, hw, (y1 - y0) / 2, 0.09), side); const zh = a + 0.13, yh = belt(zh) - 0.13; s.box(sideX(zh, yh) + 0.008, yh, zh, 0.014, 0.012, 0.055, look.finish === 'chrome' || F.bumper === 'chrome' ? M.chrome : M.black); };
     if (B.posts.length && B.doors === 4) { const p = post(0); door(p + 0.01, z1); if (B.type !== 'pickup') { door(Math.max(zRA + rR * 0.55, post(B.posts.length - 1) - (B.posts.length > 1 ? 0.45 : 0.6)), p - 0.01); } else door(p - 0.75, p - 0.01); } else door(B.posts.length ? post(0) : B.type === 'pickup' ? zD + 0.12 : zC - 1.02, z1);
     if (F.len > 0.7 && !F.open && !F.noLid) { const a = zC + 0.1, b = zTip - 0.16; line((x, y, z) => rbox(x, z - (a + b) / 2, w((a + b) / 2) * 0.8, (b - a) / 2, 0.08), lid); }
@@ -47,7 +47,7 @@ export function details(g, look, q = 1) {
   if (F.bumper === 'chrome' && !look.guard) { const y = F.bot + 0.21; bar(F, y, 0.04, 0.034, M.chrome, 1.9); s.box(0.28, y, g.nose(0.28, y) + 0.07, 0.022, 0.085, 0.03, M.chrome); } if (R.bumper === 'chrome' && !look.barR) bar(R, R.bot + 0.17, 0.04, 0.034, M.chrome, 1.9);
   if (F.bumper === 'chrome' && !F.open && q > 0.6) { const P = rim(0, 0, 0.2, 0.8).map((p) => { const y = belt(p[2]) - 0.12; return [sideX(p[2], y) + 0.002, y, p[2]]; }).filter((p) => p[2] < zFA + 0.1 && p[2] > zRA - 0.2); if (P.length > 3) s.tube(P, 0.007, M.chrome, { seg: 5 }); }
   // mirrors
-  if (!F.open) {
+  if (!F.open && !(F.clean && !look.mirrors)) {
     const mk = look.mirrors, z = zC - 0.3 - (B.ws > 0.8 ? 0.12 : 0), y = belt(z) + 0.1, x = w(z) + 0.05; if (!mk) { s.box(x - 0.05, y - 0.04, z + 0.02, 0.07, 0.008, 0.016, M.black, { rz: 0.35 }); s.ball(x + 0.035, y, z + 0.02, 0.085, 0.056, 0.06, M.paint, q > 0.6 ? 14 : 8); s.box(x + 0.035, y, z - 0.036, 0.068, 0.043, 0.008, M.chrome); }
     if (mk === 'race') { s.tube([[x - 0.09, y - 0.06, z + 0.04], [x + 0.03, y - 0.005, z + 0.02]], 0.008, M.black, { seg: 6 }); s.ball(x + 0.055, y + 0.005, z + 0.01, 0.062, 0.036, 0.05, M.carbon, 14); s.box(x + 0.055, y + 0.005, z - 0.036, 0.05, 0.026, 0.006, M.chrome); }
     if (mk === 'tow') { s.tube([[x - 0.1, y - 0.03, z], [x + 0.06, y - 0.03, z]], 0.011, M.chrome, { seg: 6 }); s.tube([[x - 0.1, y + 0.09, z], [x + 0.06, y + 0.09, z]], 0.011, M.chrome, { seg: 6 }); s.box(x + 0.1, y + 0.04, z, 0.075, 0.12, 0.03, M.black, { bevel: 0.015 }); s.box(x + 0.1, y + 0.04, z - 0.031, 0.064, 0.105, 0.004, M.chrome); }
@@ -65,7 +65,7 @@ export function details(g, look, q = 1) {
 /** Things that are not the same on both sides, added after mirroring. */
 export function oneSided(s, g, look, q) {
   const { seat: [xs, hip, zs], R, F } = g, py = look.plateY ?? (R.plate ?? clamp(R.bot + 0.24, 0.4, 0.8));
-  s.box(0, py, g.stern(0, py) - 0.006, 0.26, 0.055, 0.006, M.plate); s.box(0, F.bot + 0.1, g.nose(0, F.bot + 0.1) + 0.006, 0.26, 0.055, 0.006, M.plate);
+  if (!R.clean) s.box(0, py, g.stern(0, py) - 0.006, 0.26, 0.055, 0.006, M.plate); if (!F.clean) s.box(0, F.bot + 0.1, g.nose(0, F.bot + 0.1) + 0.006, 0.26, 0.055, 0.006, M.plate);
   if (q > 0.5) { const c = [xs, hip + 0.3, zs + 0.42], P = []; for (let i = 0; i <= 20; i++) { const a = (i / 20) * Math.PI * 2, y = Math.sin(a) * 0.17; P.push([c[0] + Math.cos(a) * 0.17, c[1] + y * 0.92, c[2] + y * 0.38]); } s.tube(P, 0.014, M.black, { seg: 6, caps: false }); s.tube([[c[0], c[1], c[2]], [c[0], c[1] - 0.12, c[2] + 0.3]], 0.025, M.black, { seg: 6 }); s.box(c[0], c[1], c[2], 0.15, 0.02, 0.012, M.steel, { rx: 0.4 }); }
   if (look.driver !== false && q > 0.35) { const y = hip + 0.3, b = M.second; s.ball(xs, y + 0.42, zs - 0.1, 0.125, 0.14, 0.145, M.paint, 14); s.ball(xs, y + 0.43, zs - 0.06, 0.112, 0.055, 0.12, M.black, 12); s.box(xs, y + 0.1, zs - 0.1, 0.19, 0.23, 0.11, b, { rx: -0.15, top: 0.95, bevel: 0.07 }); for (const k of [-1, 1]) s.tube([[xs + k * 0.2, y + 0.24, zs - 0.1], [xs + k * 0.23, y + 0.05, zs + 0.12], [xs + k * 0.15, y + 0.03, zs + 0.4]], [0.055, 0.045, 0.04], b, { seg: 8 }); }
 }

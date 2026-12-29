@@ -31,7 +31,7 @@ const app = { ui: $('ui'), name: null, data: null, stock, stack: [],
   pause() { if (this.mode !== 'race' || this.game.paused || this.game.result) return; this.game.paused = true; this.sound.ctx?.suspend?.(); this.game.voice.hush(); this.input.racing = false; this.input.clear(); $('touch').hidden = true; this.name = null; this.go('pause'); },
   resume() { this.screen = this.name = null; this.ui.innerHTML = ''; this.game.paused = false; this.sound.wake(); this.input.racing = true; this.game.thumbs(this.input.source === 'touch'); last = performance.now(); },
   endRace(to) { this.sound.wake(); this.game.close(); this.input.racing = false; this.mode = 'menu'; document.documentElement.classList.remove('racing'); this.screen = this.name = null; this.garage.use(); this.garage.show(save.cars.find((c) => c.id === save.cur)); this.stack = [['home', null]]; this.go(to, null, true); if (failed) this.toast('This browser does not let the game save. Your progress ends with this tab.', true); },
-  async shareScan(car) { const { packScan } = await import('./scan/file.js'); await packScan(car); },
+  async shareScan(car) { const { packScan } = await import('./scan/file.js'); await packScan(car, save.toys[car.made]); },
 };
 const bar = (k) => { $('veil').querySelector('.bar i').style.transform = `scaleX(${k})`; }, veil = (on, title) => { const v = $('veil'); if (on) { v.querySelector('h2').textContent = title; v.querySelector('.hint').textContent = HINTS[Math.floor(Math.random() * HINTS.length)]; bar(0.02); } v.classList.toggle('off', !on); };
 let last = performance.now();
