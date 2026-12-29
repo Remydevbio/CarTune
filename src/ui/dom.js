@@ -1,5 +1,7 @@
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const time = (t, sign = false) => { if (t == null || !Number.isFinite(t)) return '–'; const a = Math.abs(t), m = Math.floor(a / 60), s = a - m * 60, txt = m ? `${m}:${s.toFixed(2).padStart(5, '0')}` : s.toFixed(2); return (t < 0 ? '−' : sign ? '+' : '') + txt; };
+/** An amount of coins, with the coin in front. */
+export const coin = (n, sign = '') => `<span class="coin">${sign}${num(n)}</span>`;
 export const num = (n) => Math.round(n).toString().replace(/\B(?=(\d{3})+$)/g, ' ');
 export const speed = (v, units) => Math.round(Math.abs(v) * (units === 'mph' ? 2.23694 : 3.6));
 /** Moves the marked button in one direction, for keys and gamepads. */

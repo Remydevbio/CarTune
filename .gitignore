@@ -12,3 +12,4 @@ scans/
 .cache/
 *.blend1
 __pycache__/
+CarScan*/

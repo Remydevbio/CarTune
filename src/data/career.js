@@ -28,6 +28,10 @@ export function stars(ev, r, arcade = true) {
 }
 export const starCount = (save) => EVENTS.reduce((a, e) => a + (save.stars[e.id] ?? 0), 0);
 export const reward = (ev, n, had = 0) => { const share = [0.12, 0.4, 0.65, 1]; return Math.round((ev.pay * (n > had ? share[n] : share[n] * 0.35)) / 10) * 10; };
+/** Coins for good driving, picked up on the way: [for what, how many in the first year]. */
+export const PICKUP = { kick1: 3, kick2: 8, kick3: 18, flick: 4, kiss: 5, apex: 4, pass: 15 };
+/** Harder races are worth more; in one race the way can bring at most `most`. */
+export const purseOf = (ev) => { const k = ev.free ? 0.5 + (ev.level ?? 1) * 0.35 : ev.pay / 1500; return { k, most: Math.round(ev.free ? 260 * k : ev.pay * 0.35) }; };
 export const stageOf = (ev) => STAGE[ev.stage];
 /** Drivers you meet. */
 export const NAMES = ['Mika', 'Yuna', 'Bruno', 'Ines', 'Otto', 'Saga', 'Rafael', 'Noor', 'Keiji', 'Lotte', 'Tomas', 'Amara', 'Piet', 'Vera', 'Hugo', 'Suki', 'Emil', 'Dalia', 'Goran', 'Freya'];

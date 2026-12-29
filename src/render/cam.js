@@ -1,12 +1,19 @@
 import * as THREE from 'three/webgpu';
 import { clamp, smooth, wrapPi } from '../sim/rng.js';
 const V = () => new THREE.Vector3(), A = V(), B = V(), C = V(), Y = new THREE.Vector3(0, 1, 0);
-export const VIEWS = [{ id: 'near', name: 'Behind', back: 4.55, up: 1.5, look: 0.82, fov: 63 }, { id: 'far', name: 'Further back', back: 6.6, up: 2.3, look: 0.9, fov: 61 }, { id: 'hood', name: 'Bonnet', on: true, fov: 70 }, { id: 'bumper', name: 'Bumper', on: true, fov: 76 }];
+/** Views from outside: metres behind and above the car, and the point on the road (metres ahead, height) they look at. swing: how far the view goes to the side in a slide. */
+export const VIEWS = [
+  { id: 'near', name: 'Behind', back: 5.5, up: 2.55, ahead: 9, look: 0.25, fov: 62, swing: 1 }, { id: 'high', name: 'High', back: 7.4, up: 4.3, ahead: 11, look: -0.1, fov: 58, swing: 0.8 }, { id: 'drone', name: 'Drone', back: 10.5, up: 8, ahead: 10, look: -0.3, fov: 54, swing: 0.5 },
+  { id: 'side', name: 'Drift', back: 6.1, up: 2.3, ahead: 6.5, look: 0.4, fov: 64, swing: 2.6 }, { id: 'low', name: 'Low and close', back: 4.55, up: 1.5, ahead: 7, look: 0.82, fov: 63, swing: 1 },
+  { id: 'hood', name: 'Bonnet', on: true, fov: 70 }, { id: 'bumper', name: 'Bumper', on: true, fov: 76 },
+];
 
 /** Chase camera that follows where the car is going more than where it points, so slides are seen from the side. */
 export class Cam {
   constructor() { this.cam = new THREE.PerspectiveCamera(60, 1.8, 0.12, 9000); this.dir = V(); this.up = new THREE.Vector3(0, 1, 0); this.shake = 0; this.t = 0; this.first = true; this.mode = 0; this.fov = 60; this.roll = 0; this.side = 0; this.turn = 0; this.g = [0, 0]; this.fire = 0; }
   get view() { return VIEWS[this.mode]; }
+  /** Takes the view with this name. */
+  set(id) { this.mode = Math.max(0, VIEWS.findIndex((v) => v.id === id)); this.first = true; }
   next() { this.mode = (this.mode + 1) % VIEWS.length; this.first = true; return this.view; }
   kick(a) { this.shake = Math.min(1.3, this.shake + a); }
   /** c: car of the simulation; o: { p, q } of its model; yaw: looking around with the stick or a thumb (radians). */
@@ -18,8 +25,8 @@ export class Cam {
     } else {
       const go = smooth(2.5, 8, sp) * (c.vz > -1 ? 1 : 0), way = B.set(c.v[0], c.v[1], c.v[2]).normalize(), share = go * (0.62 + 0.2 * smooth(0.25, 0.8, Math.abs(b))); A.set(...c.Z).lerp(way, share); A.y *= c.onG ? 0.75 : 0.35; A.normalize(); this.dir.lerp(A, e(sp < 3 ? 3.5 : 7.5)).normalize();
       this.up.lerp(C.set(...c.Y).lerp(Y, 0.7), e(5)).normalize(); const swing = Math.sin(clamp(b, -1.5, 1.5)) * go; this.side += (swing * 0.75 - this.side) * e(3.2); this.roll += ((clamp(this.g[0], -1, 1) * 0.03 + swing * 0.03) * calm - this.roll) * e(4);
-      const d = C.copy(this.dir), turn = yaw + (back ? Math.PI : 0); if (turn) d.applyAxisAngle(Y, turn); const long = (c.p.zTip - c.p.zTail - 4.2) * 0.5, right = B.crossVectors(d, this.up).normalize(), dist = v.back + long + this.fire * 0.55 * calm - fast * 0.25 - clamp(this.g[1], -1, 1) * 0.32 * calm, tall = Math.max(0, c.p.roof - 1.35); cam.position.copy(o.p).addScaledVector(d, -dist).addScaledVector(Y, v.up + tall * 0.7 - 0.22 * smooth(0.3, 1, fast)).addScaledVector(right, this.side * 0.9); if (floor) { const g = floor(cam.position.x, cam.position.z); if (cam.position.y < g + 0.55) cam.position.y = g + 0.55; }
-      cam.position.y += (Math.sin(this.t * 83) + Math.sin(this.t * 131 + 2)) * j; cam.position.addScaledVector(right, Math.sin(this.t * 71 + 1) * j); cam.up.copy(this.up).addScaledVector(right, this.roll).normalize(); cam.lookAt(A.copy(o.p).addScaledVector(d, 7).addScaledVector(Y, v.look + tall * 0.5).addScaledVector(right, -this.side * 0.8));
+      const d = C.copy(this.dir), turn = yaw + (back ? Math.PI : 0); if (turn) d.applyAxisAngle(Y, turn); const long = (c.p.zTip - c.p.zTail - 4.2) * 0.5, right = B.crossVectors(d, this.up).normalize(), dist = v.back + long + this.fire * 0.55 * calm - fast * 0.25 - clamp(this.g[1], -1, 1) * 0.32 * calm, tall = Math.max(0, c.p.roof - 1.35); cam.position.copy(o.p).addScaledVector(d, -dist).addScaledVector(Y, v.up + tall * 0.7 - 0.14 * smooth(0.3, 1, fast)).addScaledVector(right, this.side * 0.9 * v.swing); if (floor) { const g = floor(cam.position.x, cam.position.z); if (cam.position.y < g + 0.55) cam.position.y = g + 0.55; }
+      cam.position.y += (Math.sin(this.t * 83) + Math.sin(this.t * 131 + 2)) * j; cam.position.addScaledVector(right, Math.sin(this.t * 71 + 1) * j); cam.up.copy(this.up).addScaledVector(right, this.roll).normalize(); cam.lookAt(A.copy(o.p).addScaledVector(d, v.ahead).addScaledVector(Y, v.look + tall * 0.5).addScaledVector(right, -this.side * (v.swing > 2 ? 0.2 : 0.8)));
     }
     this.fov += (v.fov + (22 * smooth(0.12, 1.1, fast) + 13 * this.fire) * (0.5 + 0.5 * calm) - this.fov) * e(4.5); cam.fov = this.fov * wide; cam.updateProjectionMatrix(); this.first = false;
   }

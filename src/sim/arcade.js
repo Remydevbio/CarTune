@@ -3,13 +3,14 @@ import { clamp, lerp, smooth } from './rng.js';
 const G = 9.81;
 
 /**
- * Arcade driving. Springs, jumps, gears and barriers are those of the simulation; what happens along the ground is not worked out
- * from four tyres but from what the driver wants: either the car grips and goes where it is steered, or it drifts, and then
- * the steering sets the angle of the slide. It never spins round.
+ * Arcade driving. Springs, jumps, gears and barriers are those of the simulation. Along the ground the car has two axles instead of
+ * four tyres: the front one pulls the nose to where it is steered, the rear one holds the tail. Gas, brake, a lifted foot and a sharp
+ * turn take hold away from the tail, so a slide starts, grows and ends with steering and pedals alone. The angle is where the two
+ * axles balance: more steering or more gas opens it, less closes it. Arcade is what is missing: no spins, and little speed is lost.
  */
 export const ARC = {
   power: 1.32, grip: 1.2, air: 0.8, brake: 1.35, shift: 0.45,
-  base: 0.5, range: 0.44, most: 1.08, // angle of a slide with the steering straight, what steering adds, and the end of it (radians)
+  tail: 1.16, loosen: 0.5, open: 1.7, most: 1, // hold of the tail against the nose, what gas and brake take away, how fast the angle gets harder to widen, and its end (radians)
   drain: 0.27, push: 6.2, tiers: [0.9, 2, 3.6], kick: [0.55, 0.95, 1.5],
 };
 /** Slippery ground is less slippery here, so that every stage can be driven fast. */
@@ -28,7 +29,7 @@ export function arcadeSpec(p) {
 /** What the arcade model remembers about one car. */
 export class Glide {
   constructor() { this.nitro = 0.4; this.reset(); }
-  reset() { this.on = false; this.D = 0; this.base = 0; this.time = 0; this.tier = 0; this.last = 0; this.kick = 0; this.fire = 0; this.psi = 0; this.hold = 0; this.lift = 0; this.wasThr = 0; this.wasBrk = 0; this.wasHand = 0; this.arm = 0; this.swing = 0; this.events = []; this.wall = 0; this.daze = 0; this.wx = this.wz = 0; }
+  reset() { this.on = false; this.D = 0; this.time = 0; this.tier = 0; this.last = 0; this.kick = 0; this.fire = 0; this.psi = 0; this.slack = 0; this.toss = 0; this.wasThr = 0; this.wasBrk = 0; this.big = 0; this.small = 0; this.bend = 0; this.events = []; this.wall = 0; this.daze = 0; this.wx = this.wz = 0; }
 }
 
 /** Along the ground, one step. Tax: torque at the driven axles, on: wheels that touch. */
@@ -50,43 +51,39 @@ export function glide(c, dt, Tax, on) {
   const n = T.n, i = T.W(Math.round(c.s + sp * 0.28)), k = -T.k[i], j = T.W(Math.round(c.s)), way = Math.atan2(T.T[j * 3], T.T[j * 3 + 2]), dir = Math.atan2(v[0], v[2]); let err = way - dir; err -= Math.round(err / 6.2832) * 6.2832; void n; const along = Math.abs(err) < 1.1 && off < 3, room = T.hw[j] - Math.abs(c.d), out = c.d > 0 ? 1 : -1, // out: the near edge is on the right (+)
     need = along ? (k * sp * sp + err * sp * 1.9 + (room < 1.6 ? out * (1.6 - room) * 3 : 0)) / aMax : 0;
 
-  // ---- in and out of the slide
-  const into = steer * A.D, press = (hand && !A.wasHand) || (hand && Math.abs(steer) > 0.2 && !A.on), dab = brk > 0.4 && A.wasBrk <= 0.4 && Math.abs(steer) > 0.45 && sp > 13, stab = thr > 0.6 && A.lift > 0.03 && A.lift < 0.26 && Math.abs(steer) > 0.55 && sp > 13; A.lift = thr < 0.35 ? A.lift + dt : thr > 0.6 ? 0 : A.lift; A.wasBrk = brk; A.wasHand = hand; A.arm = Math.abs(steer) > 0.75 && loose > 0.4 && sp > 9 && thr > 0.4 ? A.arm + dt : 0;
-  const start = (D, kick = 1) => { A.on = true; A.D = D; A.base = Math.max(A.base, 0.3); A.time = 0; A.tier = 0; A.hold = 0; A.swing = kick; A.events.push({ type: 'slide' }); };
-  if (!A.on) { if (sp > 6.5 && vl > 0) { if (press && Math.abs(steer) > 0.15) start(Math.sign(steer)); else if (dab || stab || A.arm > 0.22) start(Math.sign(steer)); else if (Math.abs(psi) > 0.36) start(Math.sign(psi), 0); } }
-  else {
-    const same = k * A.D > 0.004 ? 1 : 0, B0 = ARC.base * (p.drive === 'fwd' ? 0.84 : p.awd ? 0.94 : 1) * (1 + 0.16 * (p.tail ?? 0)) + loose * 0.1; if (into > 0.12) A.base += (B0 - A.base) * Math.min(1, dt * 5); else if (into > -0.12) A.base -= A.base * dt * (thr > 0.3 ? (same ? 0.35 : 1.5) : 1.1); else A.base -= A.base * dt * 3;
-    if (Math.abs(psi) < 0.24 && into < -0.45 && sp > 8) { A.hold += dt; if (A.hold > 0.05) { A.D = -A.D; A.base = B0 * 0.92; A.hold = 0; A.swing = 0.8; A.nitro = Math.min(1, A.nitro + 0.05); A.events.push({ type: 'flick' }); } } else A.hold = 0;
-    const small = Math.abs(psi) < 0.13 && A.base < 0.2 && into < 0.2; if (small || sp < 5 || vl < -1) { if (small && A.tier && thr > 0.4) { A.kick = ARC.kick[A.tier - 1]; A.last = A.tier; A.events.push({ type: 'kick', n: A.tier }); } A.on = false; A.time = 0; A.tier = 0; }
-  }
-  A.swing = Math.max(0, A.swing - dt * 2.2);
+  // ---- how much hold the tail has left
+  const turnIn = Math.abs(steer), sharp = smooth(0.5, 0.95, turnIn), tail = vs - yaw * p.b, ar = Math.atan2(tail, Math.max(Math.abs(vl), 3)), aa = Math.abs(ar), slid = smooth(0.12, 0.3, aa), quick = smooth(3.5, 8, sp) * (vl > 0 ? 1 : 0);
+  if (brk > 0.35 && A.wasBrk <= 0.35 && turnIn > 0.3) A.toss = 1; else if (thr < 0.3 && A.wasThr > 0.55 && turnIn > 0.45 && !A.on) A.toss = Math.max(A.toss, 0.75); A.wasBrk = brk; A.wasThr = thr < A.wasThr ? Math.max(thr, A.wasThr - dt * 3) : thr; A.toss = Math.max(0, A.toss - dt * (brk > 0.35 ? 0.5 : 1.9));
+  const own = p.drive === 'fwd' ? 0.74 : p.awd ? 0.9 : 1, gone = Math.max(thr * own * Math.max(sharp, 0.92 * slid), A.toss * 1.5, brk * 0.8 * Math.max(sharp, slid), hand ? 1.25 : 0) + loose * 0.22 * (thr > 0.2 || slid > 0.5 ? 1 : 0); A.slack += (gone - A.slack) * Math.min(1, dt * (gone > A.slack ? 11 : 4.5));
+  const peak = lerp(0.13, 0.2, loose), hold = ARC.tail * (1 - ARC.loosen * A.slack) * (1 - 0.12 * (p.tail ?? 0)), x = aa / peak, open = x < 1 ? x * (1.5 - 0.5 * x * x) : 1 + ARC.open * Math.max(0, aa - 0.3) + 7 * Math.max(0, aa - ARC.most), back = -Math.sign(ar) * hold * open, nose = steer * (1 + 0.1 * A.fire); // sideways push of the two axles, 1 = all the tyres have; left is +
+
+  // ---- a slide is whatever the car does beyond a small angle: it is counted, not commanded
+  const wide = Math.abs(psi); if (sp > 7 && vl > 0 && wide > 0.2) A.big += dt; else A.big = 0; if (wide < 0.12 || sp < 5 || vl < 0) A.small += dt; else A.small = 0;
+  if (!A.on) { if (A.big > 0.1) { A.on = true; A.D = Math.sign(psi); A.time = 0; A.tier = 0; A.events.push({ type: 'slide' }); } }
+  else if (A.big > 0.02 && Math.sign(psi) !== A.D) { A.D = -A.D; A.nitro = Math.min(1, A.nitro + 0.05); A.events.push({ type: 'flick' }); }
+  else if (A.small > 0.24) { if (A.tier && thr > 0.3 && sp > 5) { A.kick = ARC.kick[A.tier - 1]; A.last = A.tier; A.events.push({ type: 'kick', n: A.tier }); } A.on = false; A.time = 0; A.tier = 0; }
+  if (A.on) { A.time += dt * clamp(wide / 0.45, 0.5, 1.4) * smooth(5, 12, sp); const t0 = A.tier; while (A.tier < 3 && A.time > ARC.tiers[A.tier]) A.tier++; if (A.tier > t0) A.events.push({ type: 'tier', n: A.tier }); A.nitro = Math.min(1, A.nitro + dt * (0.04 + 0.1 * Math.sin(Math.min(wide, 1.2))) * clamp(sp / 24, 0.3, 1.3) * (1 + (room < 1.2 && along ? 0.5 : 0)) * (p.brew ?? 1)); }
 
   // ---- sideways and turning
-  let ax = 0, as = 0, rate; const s = Math.sin(psi), a = Math.abs(s), cp = Math.cos(psi); let Fx = Tax / (p.split > 0.5 ? p.rF : p.rR); const pull = clamp(Fx / mass, -aMax * 0.5, aMax * (p.awd ? 1.05 : 0.92)), burn = A.fire * ARC.push * (p.nitro ?? 1) * smooth(0, 6, sp + 3);
-  if (A.on) {
-    // the slide: steering sets the angle, the angle sets how tight the bend is
-    const lock = clamp(p.lock / 0.72, 0.8, 1.3), aim = clamp(A.D * A.base + steer * ARC.range * lock * (into > 0 ? 1 : 1.12) + A.D * ((hand ? 0.24 : 0) + (brk > 0.3 ? 0.1 : 0) + A.swing * 0.14 - (thr < 0.2 ? 0.05 : 0)), -ARC.most * lock, ARC.most * lock); let f = Math.sign(s) * 1.42 * a ** 0.7 + 0.34 * steer; const follow = (need - f) * 0.4; if (along) f += clamp(follow, -0.34, 0.34) * (Math.sign(need) === A.D || Math.abs(need) < 0.25 ? 1 : 0.4); f = clamp(f, -1.64, 1.64) * (1 + 0.1 * A.fire);
-    const lat = f * aMax, u = 1 / Math.max(sp, 3); rate = lat * u + clamp((aim - psi) * lerp(6, 4.6, loose) * (p.snap ?? 1), -3.4, 3.4);
-    const drag = aMax * (0.36 * a ** 1.4 * (1 - 0.35 * loose) * (1 - 0.14 * (p.hold ?? 0)) + (thr < 0.2 ? 0.14 : 0) + (hand ? 0.3 : 0) + brk * 0.62 * (p.stop ?? 1)); // along the way it goes
-    const go = Math.max(0, pull) * 0.92 * (hand ? 0.35 : 1) + burn - drag; // turned from the way it goes into the axes of the car
-    ax = go * cp + lat * s; as = -go * s + lat * cp; A.time += dt; const t0 = A.tier; while (A.tier < 3 && A.time > ARC.tiers[A.tier]) A.tier++; if (A.tier > t0) A.events.push({ type: 'tier', n: A.tier }); A.nitro = Math.min(1, A.nitro + dt * (0.04 + 0.1 * a) * clamp(sp / 24, 0.3, 1.3) * (1 + (room < 1.2 && along ? 0.5 : 0)) * (p.brew ?? 1));
-  } else {
-    // grip: it goes where it points, as tight as the tyres allow
-    const free = Math.abs(vl) / 4.8, r0 = Math.min(free, (aMax * 1.04) / Math.max(sp, 1)), help = along && sp > 9 ? clamp((need - (steer * r0 * sp) / aMax) * 0.2, -0.12, 0.12) * (steer || Math.abs(need) < 0.4 ? 1 : 0.5) : 0; rate = clamp(steer * r0 + (help * aMax) / Math.max(sp, 6), -r0, r0) * (vl < -0.3 ? -1 : 1);
-    const kS = lerp(hand ? 4 : 9.5, hand ? 2.6 : 5, loose) * (p.snap ?? 1) + smooth(4, 0, sp) * 14; as = clamp(-vs * kS, -aMax * 1.2, aMax * 1.2); const stop = Math.min(1.25, brk * 1.05 * (p.stop ?? 1) + (hand ? 0.4 : 0)) * aMax; ax = pull + burn * Math.sign(vl || 1) - Math.sign(vl) * Math.min(Math.abs(vl) / dt, stop) - Math.sign(vl) * Math.abs(as) * 0.05;
-    if (thr < 0.05 && brk < 0.05 && sp < 0.8) ax -= vl * 9;
-  }
+  const s = Math.sin(psi), cp = Math.cos(psi), Fx = Tax / (p.split > 0.5 ? p.rF : p.rR), pull = clamp(Fx / mass, -aMax * 0.5, aMax * (p.awd ? 1.05 : 0.92)), burn = A.fire * ARC.push * (p.nitro ?? 1) * smooth(0, 6, sp + 3), share = p.front ?? 0.5;
+  // sliding or at speed: the two axles. `side` is the push across the way it goes, `go` the push along it
+  const lat = (nose * share + back * (1 - share)) * aMax; let side = lat * cp + Math.max(0, pull) * s * 0.9 + burn * s * 0.5; if (along) side += clamp((need * aMax - side) * 0.35, -1, 1) * aMax * lerp(0.12, 0.2, slid) * (steer || Math.abs(need) < 0.4 ? 1 : 0.5);
+  const go = pull * (pull > 0 ? cp * 0.96 : 1) * (hand ? 0.35 : 1) + burn - 0.42 * (1 - 0.14 * (p.hold ?? 0)) * (1 - 0.3 * loose) * Math.abs(lat * s) - (brk * (1.05 - 0.35 * slid) * (p.stop ?? 1) + (hand ? 0.32 : 0)) * aMax;
+  const path = side / Math.max(sp, 3), over = Math.max(0, wide - 1.12) * Math.sign(psi), turnQ = ((nose - back) * 2.5 * aMax * (p.snap ?? 1)) / p.wb - (yaw - path) * lerp(9, 3.1, Math.max(slid, Math.min(1, A.toss * 1.4))) - over * 60;
+  // walking pace: it goes where it points
+  const free = Math.abs(vl) / 4.8, r0 = Math.min(free, (aMax * 1.04) / Math.max(sp, 1)); let rate = steer * r0 * (vl < -0.3 ? -1 : 1), way0 = 1 - quick; const kS = lerp(9.5, 5, loose) + smooth(4, 0, sp) * 14, as0 = clamp(-vs * kS, -aMax * 1.2, aMax * 1.2), stop = Math.min(1.25, brk * 1.05 * (p.stop ?? 1) + (hand ? 0.4 : 0)) * aMax; let ax0 = pull + burn * Math.sign(vl || 1) - Math.sign(vl) * Math.min(Math.abs(vl) / dt, stop) - Math.sign(vl) * Math.abs(as0) * 0.05; if (thr < 0.05 && brk < 0.05 && sp < 0.8) ax0 -= vl * 9;
+  let ax = lerp(ax0, go * cp + side * s, quick), as = lerp(as0, -go * s + side * cp, quick);
   // nose against a barrier: it is turned along the road again
-  if (A.wall > 0) { A.wall -= dt; const nose = -(fx * A.wx + fz * A.wz); let q = way - Math.atan2(fx, fz); q -= Math.round(q / 6.2832) * 6.2832; if (nose > 0.03 && Math.abs(q) < 2.4 && !ctl.reverse) { rate = clamp(q * 6, -3.2, 3.2); as += (A.wx * lx + A.wz * lz) * 3; } }
+  if (A.wall > 0) { A.wall -= dt; const nose = -(fx * A.wx + fz * A.wz); let q = way - Math.atan2(fx, fz); q -= Math.round(q / 6.2832) * 6.2832; if (nose > 0.03 && Math.abs(q) < 2.4 && !ctl.reverse) { rate = clamp(q * 6, -3.2, 3.2); way0 = 1; as += (A.wx * lx + A.wz * lz) * 3; } }
   // after a heavy knock it comes round to the way ahead by itself
-  if (A.daze > 0) { A.daze -= dt; let q = way - Math.atan2(fx, fz); q -= Math.round(q / 6.2832) * 6.2832; if (Math.abs(q) > 0.9 && thr > 0.3 && sp < 24) { rate = Math.sign(q) * 3.4; A.on = false; if (vl < 0 || Math.abs(q) > 1.6) as -= clamp(vs * 4, -8, 8); } }
+  if (A.daze > 0) { A.daze -= dt; let q = way - Math.atan2(fx, fz); q -= Math.round(q / 6.2832) * 6.2832; if (Math.abs(q) > 0.9 && thr > 0.3 && sp < 24) { rate = Math.sign(q) * 3.4; way0 = 1; A.on = false; if (vl < 0 || Math.abs(q) > 1.6) as -= clamp(vs * 4, -8, 8); } }
   ax -= Math.sign(vl) * roll * G * (loose > 0.8 ? 0.7 : 0.5) * smooth(0, 2, Math.abs(vl)) * (off > 2 ? 1 : 0.7);
   const F = [fx * ax + lx * as, fy * ax + ly * as, fz * ax + lz * as], arm = p.hcg * 0.62; c._push(-Y[0] * arm, -Y[1] * arm, -Y[2] * arm, F[0] * mass, F[1] * mass, F[2] * mass);
-  const twist = clamp((rate - yaw) / lerp(A.on ? 0.085 : 0.095, 0.13, loose), -34, 34) * p.Iy * Math.min(1, on / 3); c.M[0] += Y[0] * twist; c.M[1] += Y[1] * twist; c.M[2] += Y[2] * twist;
+  const twist = clamp(lerp(turnQ, (rate - yaw) / lerp(0.095, 0.13, loose), way0), -34, 34) * p.Iy * Math.min(1, on / 3); c.M[0] += Y[0] * twist; c.M[1] += Y[1] * twist; c.M[2] += Y[2] * twist;
 
   // ---- wheels: only for the eye, the ear and the rev counter
-  const st = A.on ? clamp(-psi * 0.95 + steer * 0.16, -0.8, 0.8) : steer * lerp(0.62, 0.13, smooth(4, 34, sp)); c.steer += clamp(st - c.steer, -dt * 9, dt * 9); let slide = 0;
-  for (const h of wheels) { const share = c._share(h) > 0, q = h.front ? c.steer : 0, side = vs + yaw * h.z, spin = share && !ctl.reverse ? (A.on ? sp * (1.04 - cp) + thr * (3 + sp * 0.12) - (thr < 0.2 ? sp * 0.12 : 0) : thr * smooth(11, 2, sp) * 5 * (pull > aMax * 0.7 ? 1 : 0.25)) + A.fire * 2 : 0, lock = hand && !h.front ? 0.2 : 1; turn(c, h, vl * lock + spin, dt, vl * Math.cos(q) + side * Math.sin(q), side * Math.cos(q) - vl * Math.sin(q)); if (h.slipV > 2) slide += h.slipV * 0.25; }
+  const st = lerp(steer * lerp(0.62, 0.13, smooth(4, 34, sp)), clamp(-psi * 0.95 + steer * 0.24, -0.8, 0.8), slid * quick); c.steer += clamp(st - c.steer, -dt * 9, dt * 9); let slide = 0;
+  for (const h of wheels) { const driven = c._share(h) > 0, q = h.front ? c.steer : 0, side = vs + yaw * h.z, spin = driven && !ctl.reverse ? (slid > 0.5 && quick > 0.5 ? sp * (1.04 - cp) + thr * (3 + sp * 0.12) - (thr < 0.2 ? sp * 0.12 : 0) : thr * smooth(11, 2, sp) * 5 * (pull > aMax * 0.7 ? 1 : 0.25)) + A.fire * 2 : 0, lock = hand && !h.front ? 0.2 : 1; turn(c, h, vl * lock + spin, dt, vl * Math.cos(q) + side * Math.sin(q), side * Math.cos(q) - vl * Math.sin(q)); if (h.slipV > 2) slide += h.slipV * 0.25; }
   c.slide = slide;
 }
 /** Lets a wheel run at speed `run` on the ground and tells how much it slips against the road. */

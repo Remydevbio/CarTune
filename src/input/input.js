@@ -2,6 +2,7 @@ import { save } from '../save.js';
 import { isTouch } from '../render/engine.js';
 import { Stick } from './stick.js';
 import { Pair } from './pair.js';
+import { keyRate } from './keys.js';
 import { clamp } from '../sim/rng.js';
 const dead = (x, d = 0.1) => (Math.abs(x) < d ? 0 : (x - Math.sign(x) * d) / (1 - d));
 /** Physical keys, so that WASD is ZQSD on a French keyboard. Never Ctrl: Ctrl+W closes the tab. */
@@ -45,7 +46,7 @@ export class Input {
     }
     const K = this.keys, h = (n) => (KEYS[n].some((x) => K.has(x)) ? 1 : 0), t = this.touch, c = this.ctl, S = save.settings, thumbs = this.source === 'touch';
     // keys are on or off: the hand on the wheel is not, and gets slower with speed
-    const key = h('left') - h('right'), rate = (this.arcade ? (key ? (key * this.steer < 0 ? 12 : 7.5) : 9) : key ? (key * this.steer < 0 ? 9 : 5.2 - Math.min(2.4, speed * 0.05)) : 7.5) * S.sense; this.steer += clamp(key - this.steer, -rate * dt, rate * dt); let st = this.steer + t.steer; const sx = dead(g?.axes[0] ?? 0); if (g) st -= Math.sign(sx) * Math.abs(sx) ** (1.5 / Math.max(0.5, S.sense)); if (S.steer === 'tilt' && thumbs && this.tilt != null) st -= dead(this.tilt * S.sense, 0.06); c.steer = clamp(st, -1, 1);
+    const key = h('left') - h('right'), rate = (this.arcade ? keyRate(key, this.steer) : key ? (key * this.steer < 0 ? 9 : 5.2 - Math.min(2.4, speed * 0.05)) : 7.5) * S.sense; this.steer += clamp(key - this.steer, -rate * dt, rate * dt); let st = this.steer + t.steer; const sx = dead(g?.axes[0] ?? 0); if (g) st -= Math.sign(sx) * Math.abs(sx) ** (1.5 / Math.max(0.5, S.sense)); if (S.steer === 'tilt' && thumbs && this.tilt != null) st -= dead(this.tilt * S.sense, 0.06); c.steer = clamp(st, -1, 1);
     c.brake = Math.max(h('brake'), v(6), t.brake); const auto = S.autoGas && thumbs && c.brake < 0.1 && (!t.hand || this.arcade) ? 1 : 0, want = Math.max(h('gas'), v(7), t.gas, auto); this.gas = (this.gas ?? 0) + clamp(want - (this.gas ?? 0), -dt * 12, dt * 7); c.throttle = this.gas; c.hand = Math.max(h('hand'), b[0] ? 1 : 0, t.hand); c.boost = !!(h('boost') || (this.arcade && (b[1] || b[2])) || t.boost); c.manual = S.gears === 'manual'; this.look = g && this.racing ? -dead(g.axes[2] ?? 0, 0.2) * 1.5 : 0; this.back = !!(h('back') || b[11]);
   }
   rumble(s, w, ms) { if (this.source === 'pad' && save.settings.rumble) this.pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: clamp(s, 0, 1), weakMagnitude: clamp(w, 0, 1) }).catch(() => {}); }

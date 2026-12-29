@@ -62,8 +62,8 @@ export class Lens {
 }
 
 const pad = canvas(8, 8);
-/** How sharp a part of a picture is. fine: strength of the finest detail; ratio: about 0.3 for crisp edges, near 0.11 for a blur, null when there is nothing to judge by; dots: the sharp places (0 to 1), if asked for. */
-export function sharpness(src, r, { width = 320, dots = false } = {}) {
+/** How sharp a part of a picture is. fine: strength of the finest detail; ratio: about 0.3 for crisp edges, near 0.11 for a blur, null when there is nothing to judge by. */
+export function sharpness(src, r, { width = 320 } = {}) {
   const w = width, h = Math.max(24, Math.round((r.h / r.w) * w)); if (pad.width !== w || pad.height !== h) { pad.width = w; pad.height = h; } const g = pad.getContext('2d', { willReadFrequently: true }); g.drawImage(src, r.x, r.y, r.w, r.h, 0, 0, w, h); const p = g.getImageData(0, 0, w, h).data, L = new Float32Array(w * h); for (let i = 0, j = 0; i < L.length; i++, j += 4) L[i] = p[j] * 0.3 + p[j + 1] * 0.6 + p[j + 2] * 0.1;
-  const M = dots ? new Float32Array(w * h) : null; let a = 0, b = 0, e = 0, n = 0, s = 0, s2 = 0; for (let y = 3; y < h - 3; y++) for (let x = 3; x < w - 3; x++) { const i = y * w + x, q = 4 * L[i], f = Math.abs(q - L[i - 1] - L[i + 1] - L[i - w] - L[i + w]), c = Math.abs(q - L[i - 3] - L[i + 3] - L[i - w * 3] - L[i + w * 3]); if (M) M[i] = f; if (c > 20) { a += f; b += c; } e += f * f; s += L[i]; s2 += L[i] * L[i]; n++; } const out = { fine: e / n, ratio: b > n * 0.8 ? a / b : s2 / n - (s / n) ** 2 > 200 ? 0.1 : null }; if (M) { const l = Math.max(26, Math.sqrt(e / n) * 2); out.dots = []; for (let y = 3; y < h - 3; y += 2) for (let x = 3; x < w - 3; x += 2) if (M[y * w + x] > l) out.dots.push([x / w, y / h]); } return out;
+  let a = 0, b = 0, e = 0, n = 0, s = 0, s2 = 0; for (let y = 3; y < h - 3; y++) for (let x = 3; x < w - 3; x++) { const i = y * w + x, q = 4 * L[i], f = Math.abs(q - L[i - 1] - L[i + 1] - L[i - w] - L[i + w]), c = Math.abs(q - L[i - 3] - L[i + 3] - L[i - w * 3] - L[i + w * 3]); if (c > 20) { a += f; b += c; } e += f * f; s += L[i]; s2 += L[i] * L[i]; n++; } return { fine: e / n, ratio: b > n * 0.8 ? a / b : s2 / n - (s / n) ** 2 > 200 ? 0.1 : null };
 }

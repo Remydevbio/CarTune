@@ -6,10 +6,10 @@ import { setup, rating, classOf, priceOf, UPGRADE, STEPS, mendUp } from './sim/s
 import { TYRE } from './sim/surfaces.js';
 
 const KEY = 'car-tune-1', touch = globalThis.matchMedia?.('(pointer: coarse)').matches ?? false;
-export const SETTINGS = { aids: 'arcade', gears: 'auto', units: 'kmh', quality: 'auto', motor: 0.8, sound: 0.9, voice: 0.8, notes: true, view: 0, steer: 'stick', autoGas: touch, sense: 1, shake: 1, rumble: true, map: true, open: false, ghost: true };
-const REV = 2, fresh = () => ({ v: 1, rev: REV, credits: 5000, cars: [], cur: null, shapes: { front: [], body: [], rear: [] }, stars: {}, best: {}, drift: {}, sim: { best: {}, drift: {} }, stats: { km: 0, slide: 0, events: 0, wins: 0, time: 0 }, seen: {}, settings: { ...SETTINGS } });
+export const SETTINGS = { aids: 'arcade', gears: 'auto', units: 'kmh', quality: 'auto', motor: 0.8, sound: 0.9, voice: 0.8, notes: true, view: 'near', steer: 'stick', autoGas: touch, sense: 1, shake: 1, rumble: true, map: true, ghost: true };
+const REV = 3, fresh = () => ({ v: 1, rev: REV, credits: 5000, cars: [], cur: null, shapes: { front: [], body: [], rear: [] }, stars: {}, best: {}, drift: {}, sim: { best: {}, drift: {} }, stats: { km: 0, slide: 0, events: 0, wins: 0, time: 0 }, seen: {}, settings: { ...SETTINGS } });
 export let save = fresh();
-export function load(store = globalThis.localStorage) { try { const o = JSON.parse(store?.getItem(KEY) ?? 'null'); if (o?.v === 1) { save = { ...fresh(), ...o, settings: { ...SETTINGS, ...o.settings }, stats: { ...fresh().stats, ...o.stats }, shapes: { ...fresh().shapes, ...o.shapes } }; save.cars = save.cars.filter((c) => c?.look && CAR[c.look.front] && CAR[c.look.body] && CAR[c.look.rear]); if ((o.rev ?? 1) < 2) older(save); save.rev = REV; } } catch { /* unreadable: start again, the old text stays until something is saved */ } if (!save.cars.some((c) => c.id === save.cur)) save.cur = save.cars[0]?.id ?? null; return save; }
+export function load(store = globalThis.localStorage) { try { const o = JSON.parse(store?.getItem(KEY) ?? 'null'); if (o?.v === 1) { save = { ...fresh(), ...o, settings: { ...SETTINGS, ...o.settings }, stats: { ...fresh().stats, ...o.stats }, shapes: { ...fresh().shapes, ...o.shapes } }; save.cars = save.cars.filter((c) => c?.look && CAR[c.look.front] && CAR[c.look.body] && CAR[c.look.rear]); if ((o.rev ?? 1) < 2) older(save); delete save.settings.open; /* a switch that made everything free */ if (typeof save.settings.view === 'number') save.settings.view = ['near', 'high', 'hood', 'bumper'][save.settings.view] ?? 'near'; save.rev = REV; } } catch { /* unreadable: start again, the old text stays until something is saved */ } if (!save.cars.some((c) => c.id === save.cur)) save.cur = save.cars[0]?.id ?? null; return save; }
 /** The first version had fewer places for parts, three steps of upgrades, shorter stages and no arcade driving. Times of then cannot be compared: they are kept aside. */
 function older(s) { for (const c of s.cars) { mendLook(c.look); c.got = mendGot(c.got ?? []); c.up = mendUp(c.up ?? {}); } s.settings.aids = 'arcade'; if (touch) s.settings.autoGas = true; s.first = { best: s.best, drift: s.drift }; s.best = {}; s.drift = {}; }
 let timer = 0; export let failed = false;
@@ -24,7 +24,6 @@ export function importText(t) { const o = JSON.parse(t); if (o?.v !== 1 || !Arra
 export const arcade = () => !SIM.includes(save.settings.aids);
 export const records = () => (arcade() ? save : (save.sim ??= { best: {}, drift: {} }));
 const SIM = ['relaxed', 'drift', 'real'];
-export const all = () => save.settings.open;
 export const current = () => save.cars.find((c) => c.id === save.cur) ?? save.cars[0] ?? null;
 export const specOf = (car, tyre = car.tyre) => setup(car.look, { up: car.up, tune: car.tune, tyre });
 export const pointsOf = (car, tyre = 'sport') => rating(specOf(car, tyre));
@@ -33,17 +32,17 @@ const stockPoints = new Map(); export const stockRating = (id) => { if (!stockPo
 export const carPrice = (id) => priceOf(stockRating(id));
 export const shapePrice = (id) => Math.round((carPrice(id) * 0.22) / 50) * 50;
 export const owns = (id) => save.cars.some((c) => c.made === id);
-export const hasShape = (part, id) => all() || save.shapes[part].includes(id) || owns(id);
+export const hasShape = (part, id) => save.shapes[part].includes(id) || owns(id);
 /** A new car in the garage. */
 export function addCar(id, more = {}) { const n = CAR[id]; const c = { id: `c${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`, made: id, name: n.name, look: stock(id), up: {}, tune: {}, tyre: 'sport', tyres: ['street', 'sport'], got: [], km: 0, ...more }; save.cars.push(c); save.cur = c.id; keep(); return c; }
-export function buyCar(id) { const p = all() ? 0 : carPrice(id); if (save.credits < p) return null; save.credits -= p; return addCar(id); }
+export function buyCar(id) { const p = carPrice(id); if (save.credits < p) return null; save.credits -= p; return addCar(id); }
 export const worth = (c) => { let v = c.scan ? 0 : carPrice(c.made); for (const [k, n] of Object.entries(c.up)) for (let i = 1; i <= n; i++) v += UPGRADE[k].step[i]; return Math.round((v * 0.55) / 50) * 50; };
 export function sellCar(id) { const i = save.cars.findIndex((c) => c.id === id); if (i < 0 || save.cars.length < 2) return false; save.credits += worth(save.cars[i]); save.cars.splice(i, 1); if (save.cur === id) save.cur = save.cars[Math.max(0, i - 1)].id; keep(); return true; }
 
 const listPrice = (l, id) => l.find((x) => x[0] === id)?.[2] ?? 0;
 /** What it costs to turn a car's present look into another one: [[name, price]]. Things bought once for a car stay with it. */
 export function bill(car, look) {
-  const out = [], was = car.look, got = new Set(car.got), add = (key, name, price) => { if (price > 0 && !got.has(key) && !all()) out.push([name, price, key]); };
+  const out = [], was = car.look, got = new Set(car.got), add = (key, name, price) => { if (price > 0 && !got.has(key)) out.push([name, price, key]); };
   for (const part of ['front', 'body', 'rear']) if (look[part] !== was[part] && !hasShape(part, look[part])) out.push([`${CAR[look[part]].name} ${part}`, shapePrice(look[part]), `shape:${part}:${look[part]}`]);
   for (const [k, g] of Object.entries(PARTS)) { const v = look[k] ?? ''; if (v !== (was[k] ?? '')) { const it = g.list.find((x) => x.id === v); if (it) add(`${k}:${v}`, it.name, it.price); } }
   if (look.rim !== was.rim) { const r = RIMS.find((x) => x.id === look.rim); add(`rim:${look.rim}`, `${r?.name ?? 'Rims'} rims`, r?.price ?? 0); }
@@ -51,7 +50,7 @@ export function bill(car, look) {
   if ((look.tyreW ?? 0) > (was.tyreW ?? 0) + 0.001) add(`width:${look.tyreW}`, 'Wider tyres', Math.round((look.tyreW - (was.tyreW ?? 0)) * 20000)); return out;
 }
 export function fit(car, look) { const b = bill(car, look), sum = b.reduce((a, x) => a + x[1], 0); if (sum > save.credits) return false; save.credits -= sum; for (const [, , key] of b) { const m = key.match(/^shape:(\w+):(.+)$/); if (m) save.shapes[m[1]].push(m[2]); else car.got.push(key); } car.look = structuredClone(look); keep(); return true; }
-export function upgrade(car, k) { const n = (car.up[k] ?? 0) + 1, p = all() ? 0 : UPGRADE[k].step[n]; if (p == null || n > STEPS || save.credits < p) return false; save.credits -= p; car.up[k] = n; keep(); return true; }
-export function buyTyre(car, k) { const p = all() ? 0 : TYRE[k].price; if (save.credits < p) return false; save.credits -= p; car.tyres.push(k); car.tyre = k; keep(); return true; }
-export const hasTyre = (car, k) => all() || car.tyres.includes(k);
+export function upgrade(car, k) { const n = (car.up[k] ?? 0) + 1, p = UPGRADE[k].step[n]; if (p == null || n > STEPS || save.credits < p) return false; save.credits -= p; car.up[k] = n; keep(); return true; }
+export function buyTyre(car, k) { const p = TYRE[k].price; if (save.credits < p) return false; save.credits -= p; car.tyres.push(k); car.tyre = k; keep(); return true; }
+export const hasTyre = (car, k) => car.tyres.includes(k);
 export { CARS };
