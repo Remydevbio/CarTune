@@ -6,9 +6,16 @@ It runs on PC, Android and iOS from any static web host, can be installed, and i
 
 ## Drifting
 
-There is no drift button. Turn in and dab the brake, lift the foot, or floor it in the bend: the tail comes round, and it does not spin. Steering in and more gas give more angle, less of both brings the car back, and steering hard against the slide swings it over to the other side (a *flick*). The hand brake is there for hairpins, but nothing needs it.
+There is no drift button. Turn in and dab the brake, lift the foot, or floor it in the bend: the tail comes round, and it does not spin. Steering in and more gas give more angle, less of both brings the car back, and the full lock against the slide swings it over to the other side (a *flick*). **Countersteering** holds a slide: steer a little against it with the gas on and the car keeps its angle, more lock makes the angle smaller. The hand brake is there for hairpins, but nothing needs it.
 
 A slide charges up in three steps: blue, orange, pink. Straighten up and the charge kicks you out of the bend. Sliding, clipping the inside of a bend and brushing walls fill the boost. Chains of slides multiply in drift events; a knock costs the multiplier.
+
+## Tricks
+
+- **360**: draw a full circle with the left stick or the steering thumb. The car spins once round and drives on.
+- **180**: half a circle, from top to bottom or back. The car goes on backwards; ask again, or wait a moment, and it comes round. With the brake on it stays turned, which is also the quick way to turn about.
+
+Keys and touch buttons do the same. Tricks give points, coins and some boost, twice as much in the air and less each time the same one is repeated. They belong to the arcade driving.
 
 ## What is in it
 
@@ -17,7 +24,7 @@ A slide charges up in three steps: blue, orange, pink. Straighten up and the cha
 - **Ten kinds of upgrades with five steps each**, five for power (engine, turbo, intake and exhaust, electronics, nitro) and five for the car (weight, suspension, brakes, gearbox, tyre rubber).
 - **15 stages**: ten circuits with laps of about a minute (race track, harbour, airfield, lake road, touge, neon city, canyon, ice, rallycross, coast) and five rally specials of two to three minutes (forest, mountain pass at night, snow, savannah, ash highlands).
 - **Coins** from races and from driving well (slides, flicks, clipped bends, overtaking) buy cars, parts and upgrades.
-- **Seven views**, five of them from outside: behind, high, drone, drift, low, bonnet and bumper. Change them while driving with the camera button, a key or the pause menu.
+- **Seven views**, five of them from outside: behind, high, drone, drift, low, bonnet and bumper. Change them while driving with the camera button, a key or the pause menu. A **mirror button** shows the car from the front for as long as it is held.
 - **Damage**: dents, scratches, cracked glass, doors and bumpers that hang loose and fall off. A battered car is a little slower and pulls to its bent side, and is repaired after every event. It can be switched off, or set to be only seen.
 - **A season of five years** with races, duels, drift events, laps against the clock and rally specials, plus every stage on its own.
 - **Arcade driving, or a simulation** with full help, a drift aid or none. Times and points are kept apart.
@@ -58,13 +65,16 @@ The model needs four wheels that are separate from the body. Names are optional,
 | Steer | arrows or A, D | left stick |
 | Hand brake (not needed for drifting) | space | A |
 | Boost | shift, N | X, B |
+| 360 | F | full circle with the left stick |
+| 180 | V | half a circle with the left stick |
 | Gears by hand | Q, E | shoulder buttons |
 | Next view | C | Y |
 | One of the seven views | 1 to 7 | |
+| Mirror view, while held | B | LB, or the right stick with gears by hand |
 | Back on the road | R | |
 | Pause | Esc | Start |
 
-On touch screens: thumb stick, two buttons or tilting, chosen in the settings.
+On touch screens: thumb stick, two buttons or tilting, chosen in the settings, and buttons for *Mirror*, *180* and *360* above the pedals.
 
 ## Running it
 

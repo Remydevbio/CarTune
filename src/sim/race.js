@@ -2,7 +2,7 @@ import { Car, AIDS, bump } from './car.js';
 import { Bot } from './bot.js';
 import { racingLine, speeds } from './line.js';
 import { DriftScore } from './score.js';
-import { arcadeSpec } from './arcade.js';
+import { arcadeSpec, spin } from './arcade.js';
 import { Damage } from './damage.js';
 import { clamp, rng, hash } from './rng.js';
 export const DT = 1 / 240;
@@ -27,6 +27,8 @@ export class Race {
   _put(o, s, d, v = 0) { const T = this.track, f = T.at(s), P = [0, 1, 2].map((i) => f.P[i] + f.R[i] * d), yaw = Math.atan2(f.T[0], f.T[2]); o.car.reset(P, yaw, [...f.U], v); o.car.s = f.s; o.car.d = d; o.s0 = f.s; o.lost = 0; o.car.hits.length = 0; if (o.bot) { o.bot.stuck = o.bot.back = 0; } }
   /** Back on the road where the car left it. */
   rescue(o = this.me) { const T = this.track, s = T.closed ? o.safe ?? o.car.s : clamp(o.safe ?? o.car.s, 11, T.n - 60); if (this.t < 0) return; this._put(o, s, clamp(this.line.off[T.W(Math.round(s))], -2, 2), 5); this.say('rescue', o); o.score?.reset(); }
+  /** A trick of the player, n half turns to the left (1), the right (-1) or wherever the hands or the bend point (0). Only in the arcade race. */
+  trick(n, dir = 0) { const { me } = this; return this.arcade && this.t >= 0 && !me.time && !me.car.ctl.reverse && spin(me.car, n, dir || (Math.abs(me.car.ctl.steer) > 0.25 ? Math.sign(me.car.ctl.steer) : 0)); }
   say(type, o, more) { this.events.push({ type, me: o === this.me, i: o?.i, ...more }); }
 
   /** One step of 1/240 s. ctl: what the player asks for: steer, throttle, brake, hand, shift, manual. */
@@ -35,8 +37,9 @@ export class Race {
     if (!go) { const left = Math.ceil(-this.t); if (left < this.said && left <= 3 && left > 0) { this.said = left; this.say('count', null, { n: left }); } } if (was < 0 && this.t >= 0) this.say('go');
     if (!me.bot) {
       const rev = c.gear === -1; k.steer = ctl.steer; k.manual = !!ctl.manual; if (ctl.shift) { k.shift = ctl.shift; ctl.shift = 0; }
+      if (ctl.trick) { this.trick(ctl.trick.n, ctl.trick.dir); ctl.trick = null; } if (c.glide?.trick) this.back = 0;
       // the brake pedal becomes reverse once the car stands, and the throttle brakes when it rolls backwards
-      if (ctl.brake > 0.1 && ctl.throttle < 0.1 && c.vz < 0.6 && go) this.back = Math.min(1, (this.back ?? 0) + dt * 4); else if (ctl.throttle > 0.1 || ctl.brake < 0.05) this.back = c.vz < -0.8 && ctl.throttle > 0.1 ? this.back : ctl.throttle > 0.1 ? 0 : Math.max(0, (this.back ?? 0) - dt * 2);
+      if (ctl.brake > 0.1 && ctl.throttle < 0.1 && c.vz < 0.6 && go && !c.glide?.trick) this.back = Math.min(1, (this.back ?? 0) + dt * 4); else if (ctl.throttle > 0.1 || ctl.brake < 0.05) this.back = c.vz < -0.8 && ctl.throttle > 0.1 ? this.back : ctl.throttle > 0.1 ? 0 : Math.max(0, (this.back ?? 0) - dt * 2);
       k.reverse = (this.back ?? 0) >= 1; if (k.reverse) { k.throttle = ctl.brake; k.brake = ctl.throttle; } else { k.throttle = ctl.throttle; k.brake = ctl.brake; } void rev; k.hand = ctl.hand; k.boost = !!ctl.boost && go; if (!go) { k.hand = 1; k.brake = 0; k.reverse = false; }
     }
     if (this.sub === 0) { const list = cars.map((o) => o.car); for (const o of cars) if (o.bot) { if (go) o.bot.drive(dt * 4, list, this.t); else { const q = o.car.ctl; q.hand = 1; q.brake = 0; q.throttle = 0.3 + 0.3 * Math.sin(this.t * 5 + o.i * 2); q.steer = 0; } } if (go) { this._help(); this._order(); } }
@@ -50,7 +53,7 @@ export class Race {
     const T = this.track, c = o.car, d = T.closed ? T.ahead(o.s0, c.s) : c.s - o.s0; o.s0 = c.s; if (Math.abs(d) < 60) o.way += d; if (!go) return;
     const f = T._f ?? null; void f; const i = T.W(Math.round(c.s)), room = T.hw[i] + (c.d > 0 ? T.shR[i] : T.shL[i]), out = Math.abs(c.d) - room, land = this.world.land; if (c.off < 2 && c.Y[1] > 0.8 && c.onG) o.safe = c.s;
     if (o.bot && o.time == null) { o.idle = (o.idle ?? 0) + dt; if (o.idle > 7) { const far = o.way - (o.from ?? -99); o.idle = 0; o.from = o.way; if (far < 18) return this.rescue(o); } } // a rival that gets nowhere is put back on the road
-    const wet = land.sea != null && c.pos[1] < land.sea + 0.25, deep = c.pos[1] < T.P[i * 3 + 1] - 40; if (out > 38 || c.flip > 1.4 || wet || deep) o.lost += dt; else o.lost = Math.max(0, o.lost - dt * 2); if (o.lost > (wet || deep ? 0.5 : 1.3)) { if (wet) this.say('splash', o); return this.rescue(o); }
+    const wet = land.sea != null && c.pos[1] < land.sea + 0.25, deep = c.pos[1] < T.P[i * 3 + 1] - 40, shut = c.past && out > 0.5 && T.edge(i, c.d > 0).solid; /* behind a barrier there is no way back */ if (out > 38 || c.flip > 1.4 || wet || deep || shut) o.lost += dt * (shut && c.past === 1 ? 0.4 : 1); else o.lost = Math.max(0, o.lost - dt * 2); if (o.lost > (wet || deep ? 0.5 : 1.3)) { if (wet) this.say('splash', o); return this.rescue(o); }
     if (this.arcade && o === this.me && !o.time) { o.still = c.speed < 1.4 && c.ctl.throttle > 0.5 ? (o.still ?? 0) + dt : 0; if (o.still > 2.2) { o.still = 0; return this.rescue(o); } }
     if (o === this.me) { const vt = c.v[0] * T.T[i * 3] + c.v[2] * T.T[i * 3 + 2]; const w = o.wrong > 1.2; o.wrong = vt < -3 ? o.wrong + dt : 0; if (o.wrong > 1.2 !== w) this.say(w ? 'right' : 'wrong', o); if (c.off > 3 && c.speed > 12) { o.cut += dt; if (o.cut > 1.6 && o.clean) { o.clean = false; if (this.mode === 'time') this.say('cut', o); } } else o.cut = Math.max(0, o.cut - dt * 0.5); }
     if (o.time) return; const base = T.closed ? o.lap * T.n : 0; if (T.closed && o.way < 0) return; if (T.closed && !o.begun) { o.begun = true; if (this.mode === 'time') { o.lapAt = this.t; } if (o === this.me && this.record) this.rec = new Tape(); }
@@ -73,7 +76,7 @@ export class Race {
   _chase(o, gap) { const p = o.car.p, b = (o.base ??= { f: p.gripF, r: p.gripR, W: p.W }), k = clamp(-gap * 0.0007, -0.1 + 0.05 * o.skill, 0.07 + 0.09 * o.skill), g = (1 + k) ** 2; o.bot.push = 1 + k; p.gripF = b.f * g; p.gripR = b.r * g; p.W = b.W * (1 + Math.max(0, k)) ** 2.6; }
   _score(dt) { const o = this.me, c = o.car, T = this.track, i = T.W(Math.round(c.s)), right = c.d > 0, ed = T.edge(i, right), room = T.hw[i] + (ed.solid ? (right ? T.shR[i] : T.shL[i]) : 0.2), tail = c.p.zTail - c.p.cg, x = Math.abs(c.d) + Math.abs(Math.sin(c.beta) * tail) * 0.9 + c.p.width * 0.5; const g = c.glide; if (this.arcade && g) {
       if (c.tow > 0.12 && c.speed > 20) g.nitro = Math.min(1, g.nitro + dt * 0.05); if (o.score.near > 0.3 && g.on) g.nitro = Math.min(1, g.nitro + dt * 0.06);
-      for (const x of g.events) { if (x.type === 'flick') o.score.bonus(0.5); this.say('arc', o, { ...x, kind: x.type, type: 'arc' }); } g.events.length = 0;
+      for (const x of g.events) { if (x.type === 'flick') o.score.bonus(0.5); if (x.type === 'counter') o.score.bonus(0.25); if (x.type === 'trick' && !x.about) o.score.trick((x.rode ? 110 : 150) * (x.air ? 2 : 1) * x.fresh, 0.5 * x.fresh); this.say('arc', o, { ...x, kind: x.type, type: 'arc' }); } g.events.length = 0;
       // the inside of a bend, brushed while sliding
       const k = T.k[i]; if (Math.abs(k) > 1 / 90 && g.on && Math.abs(c.beta) > 0.3) { const inside = Math.sign(k) * c.d > T.hw[i] - 2.4; if (inside && !this.apex) { this.apex = true; o.score.bonus(0.25); g.nitro = Math.min(1, g.nitro + 0.04); this.say('arc', o, { kind: 'apex', type: 'arc' }); } } else if (Math.abs(k) < 1 / 200) this.apex = false;
     }

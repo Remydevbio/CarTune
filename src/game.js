@@ -32,6 +32,7 @@ export class Game {
   frame(dt) {
     const { race, show, app } = this, S = save.settings, me = race.me, c = me.car; if (this.paused) { show.update(0, 0, { calm: S.shake, ...(this.view ?? {}) }); return; } const ctl = app.input.ctl; this.t += dt; this.acc = Math.min(this.acc + dt, 0.12); while (this.acc >= DT) { race.step(ctl); this.acc -= DT; } this.km += (c.speed * dt) / 1000;
     if (c.dmg?.feel && c.dmg.all > 0.12) this._tip('damage', 'Damage: the car has a little less power and pulls to its bent side. After the event it is as good as new.');
+    if (race.arcade && !me.time && c.speed > 18 && !(this.hud.deltaT > 0)) { const by = app.input.source; if (race.t > 22) this._tip('trick', { keys: `Tricks: ${app.input.key('KeyF')} spins the car once round, ${app.input.key('KeyV')} half round.`, pad: 'Tricks: a full circle with the left stick is a 360, half a circle from top to bottom a 180.', touch: 'Tricks: draw a circle with the steering thumb, or tap 180 and 360.' }[by]); if (race.t > 40) this._tip('mirror', { keys: `Hold ${app.input.key('KeyB')} to see your car from the front.`, pad: `Hold ${save.settings.gears === 'manual' ? 'the right stick' : 'LB'} to see your car from the front.`, touch: 'Hold Mirror to see your car from the front.' }[by]); if (race.t > 58) this._tip('counter', 'In a slide, steer against it with the gas on: it holds the angle.'); }
     if (race.cars.length > 1 && race.t > 3 && !me.time) { if (this.place && me.pos < this.place) this._pick('pass'); this.place = me.pos; }
     for (const e of race.events) this._tell(e); race.events.length = 0; const end = race.done ? (this.endT += dt) : 0, orbit = end > 1.1 ? end : 0, before = race.t < -2.6 && race.mode !== 'time' && race.mode !== 'free'; this.view = { calm: S.shake, yaw: app.input.look, back: app.input.back, orbit: orbit || (before ? 0.01 + this.t * 1.2 : 0), shot: orbit ? { dist: 7.4, h: 1.5, speed: 0.16, from: Math.atan2(c.Z[0], c.Z[2]) + 0.5 } : { dist: 6.4, h: 1.15, speed: 0.5, from: Math.atan2(c.Z[0], c.Z[2]) + 0.55 } }; show.update(dt, this.acc, this.view);
     const q = show.cam.cam.matrixWorld.elements; this.eye.r.x = q[0]; this.eye.r.z = q[2]; app.sound.update(dt, race, this.eye, this.result ? 0.65 : 0); this.hud.update(dt, race.t); if (!race.done && race.mode === 'rally') this._read(); if (race.done && end > 2.4 && !this.result) this._finish();
@@ -57,9 +58,14 @@ export class Game {
       case 'tier': s.play(`tier${e.n}`); app.input.rumble(0.15 * e.n, 0.3 * e.n, 70); if (e.n === 1) this._tip('kick', 'Charged. Straighten up now and it kicks you out of the bend.'); break;
       case 'kick': hud.shout(['', 'Kick', 'Big kick', 'Monster kick'][e.n], `t${e.n}`); s.play('kick'); this.show.cam.kick(0.12 * e.n); app.input.rumble(0.3 * e.n, 0.6, 160); break;
       case 'flick': hud.shout('Flick', 't1'); s.play('flick'); break; case 'apex': hud.shout('Apex', 't1'); s.play('click'); break;
+      case 'counter': hud.shout('Countersteer', 't1'); s.play('click'); break;
+      case 'spin': s.play('flick'); app.input.rumble(0.2, 0.5, 260); break; case 'half': hud.shout('180', 't1'); s.play('click'); break;
+      case 'trick': if (e.about) { hud.shout('Turned round', 't1'); break; } this._pick(null, (e.rode ? PICKUP.spin180 : PICKUP.spin360) * e.fresh * (e.air ? 2 : 1)); hud.shout(`${e.air ? 'Air ' : ''}${e.rode ? '180 and back' : '360'}`, e.air ? 't3' : 't2'); s.play('bank'); app.input.rumble(0.4, 0.4, 120); break;
       case 'boost': s.play('boost'); app.input.rumble(0.5, 0.7, 180); break;
     } void G;
   }
+  /** A key or a button for a trick; the stick asks by itself (src/input/twirl.js). */
+  trick(n) { if (!this.race.arcade) { this.hud.delta(null, 'Tricks are part of the arcade driving'); return; } this.race.trick(n); }
   /** Tells a new driver one thing at a time, each only once. */
   _tip(k, text) { const seen = (save.seen ??= {}); if (seen[k]) return; seen[k] = 1; keep(); this.hud.delta(null, text); this.hud.deltaT = 5; }
   /** A car has lost a part. */

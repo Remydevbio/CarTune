@@ -20,6 +20,14 @@ Plain JavaScript modules, three.js (`three/webgpu`, falls back to WebGL2 by itse
 
 `arcade.js` is the arcade driving of the player's car. It uses the same body, springs, ground and collisions, but replaces the tyre forces: two axles hold or let go depending on steering, gas, brake and a lifted foot, a slide is the angle at which they balance (`Glide` remembers its charge), and `arcadeSpec` gives every car in the race more power and hold. Rivals keep simulated tyres with these numbers and are held near the player by `Race._chase`.
 
+Steering against a slide holds it (`A.held` in `glide()`): the lock sets the angle, the gas keeps it up, and only the full lock for a moment lets the car swing over. Tricks are half turns: `spin(car, n, dir)` starts one, `whirl()` gives the turning speed and `tricked()` the forces, so the car keeps its way along the road while the body turns. A hard knock ends a trick without a reward. `src/input/twirl.js` finds circles and half circles in the movement of a stick or a thumb; it needs height as well as width, so that quick steering is never taken for one. `tests/tricks.test.mjs` covers all of this.
+
+## Walls and things beside the road
+
+Barriers are not objects: the track knows for every metre and side whether one stands there and how high (`Track.edge`, `Track.room`), and `Car._rails` keeps the corners of the car on its side. Height is measured from the ground at the barrier, not from the middle of the road, because a banked bend is higher on its outside. A car that does get behind one (over the top, or round an open end) is held off from that side too, and `Race._follow` brings it back.
+
+Everything else that must stop a car is a disc in `World.solids`; `row()` and `square()` lay discs along boards, stands and bales. Light things (cones, signs, flags, tape) are items in `src/render/loose.js` and fly off. Whoever adds scenery near the road decides for one of the two; only bushes and grass are driven through. `tests/walls.test.mjs` throws a car at the barriers of every stage.
+
 `tools/dev/par.mjs` measures the target times of the season (`src/data/par.js`) for both ways of driving; run it again after changing physics or stages. `tools/dev/pilot.js` is a scripted person with slow hands: `arcade.mjs` lets it drive single stages, `season.mjs` every event of the season against the real rivals. `tools/dev/slide.mjs` lets a driver slide round a stage and prints the drift points.
 
 ## Damage
