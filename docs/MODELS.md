@@ -46,7 +46,10 @@ Every imported car gets dents, scratches and cracked glass. Parts that are **sep
 
 Something that should be seen when a panel is gone gets `Under`, `Inner` or `Behind` in its name (`Under_Hood_Engine`). Without it the game puts a dark surface there. Things called `Interior`, `Seat`, `Dash`, `Liner`, `Well` or `Axle` always stay on the car.
 
-A body in one piece can be cut into panels by script: [`tools/blender/cut_panels.py`](../tools/blender/cut_panels.py) does it in Blender from a few measures. [`tools/blender/SKILL_ADDITION.md`](../tools/blender/SKILL_ADDITION.md) is the text for an AI skill that builds cars with it.
+Two scripts help with this:
+
+- [`tools/blender/damage_parts.py`](../tools/blender/damage_parts.py) works in Blender. It cuts a body in one piece into bonnet, boot lid, doors, bumpers and wings from a few measures, makes lamps out of the skin of the body, and puts a beam and a radiator behind the bumpers.
+- [`tools/blender/check_damage_parts.py`](../tools/blender/check_damage_parts.py) needs only Python: `python3 check_damage_parts.py car.glb` lists the parts the game will find and what is missing.
 
 Cars that were imported before version 0.5 get dents and scratches. Import the file again to get its parts.
 
