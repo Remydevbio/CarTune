@@ -5,7 +5,7 @@
  */
 export const M = { paint: 0, second: 1, black: 2, chrome: 3, lamp: 4, tail: 5, grille: 6, rubber: 7, rim: 8, disc: 9, caliper: 10, cabin: 11, glow: 12, gap: 13, steel: 14, glass: 15, orange: 16, carbon: 17, seat: 18, wood: 19, plate: 20, lip: 21, duck: 22, own: 23 };
 /** What a corner belongs to, for cars that lose parts: the metal of the body, things lying on it that go with whatever panel is below, and parts of their own. */
-export const PART = { none: 0, skin: 1, trim: 2, hood: 3, boot: 4, door: 5, doorB: 6, bumperF: 7, bumperR: 8, mirror: 9, wing: 10, lip: 11, guard: 12, diffuser: 13, rack: 14, skirt: 15, roof: 16 };
+export const PART = { none: 0, skin: 1, trim: 2, hood: 3, boot: 4, door: 5, doorB: 6, bumperF: 7, bumperR: 8, mirror: 9, wing: 10, lip: 11, guard: 12, diffuser: 13, rack: 14, skirt: 15, roof: 16, cab: 17 };
 const NAMES = Object.keys(PART), SIDED = new Set(['door', 'doorB', 'mirror', 'skirt']);
 
 export class Soup {
@@ -38,7 +38,7 @@ export class Soup {
   /** Puts corners along f = 0 in everything that `only` lets through, so that the two sides can part there. */
   score(f, only) { for (const k of new Set(this.m)) { this.cut(k, 33, f, only); for (let i = 0; i < this.m.length; i++) if (this.m[i] === 33) this.m[i] = k; } return this; }
   /** Name of the part a triangle belongs to, or ''; with a + for things that lie on a panel and are not the panel itself. panels: [{ id, f, lo, hi }], f below 0 inside, for the metal of the body between the helper numbers lo and hi. */
-  part(i, panels) { const { t, p, g, a } = this, [A, B, C] = [t[i * 3], t[i * 3 + 1], t[i * 3 + 2]], k = g[A]; if (!k) return ''; const x = p[A * 3] + p[B * 3] + p[C * 3]; let id = k; if (k <= PART.trim) { const y = (p[A * 3 + 1] + p[B * 3 + 1] + p[C * 3 + 1]) / 3, z = (p[A * 3 + 2] + p[B * 3 + 2] + p[C * 3 + 2]) / 3, h = [a[A * 4 + 2], a[B * 4 + 2], a[C * 4 + 2]], q = panels.find((q) => (k === PART.trim || (Math.min(...h) > q.lo && Math.max(...h) < q.hi)) && q.f(x / 3, y, z) < 0); if (!q) return ''; id = q.id; } const n = NAMES[id]; return (SIDED.has(n) ? n + (x > 0 ? 'L' : 'R') : n) + (k === PART.skin ? '' : '+'); }
+  part(i, panels) { const { t, p, g, a } = this, [A, B, C] = [t[i * 3], t[i * 3 + 1], t[i * 3 + 2]], k = g[A]; if (!k || k === PART.cab) return ''; const x = p[A * 3] + p[B * 3] + p[C * 3]; let id = k; if (k <= PART.trim) { const y = (p[A * 3 + 1] + p[B * 3 + 1] + p[C * 3 + 1]) / 3, z = (p[A * 3 + 2] + p[B * 3 + 2] + p[C * 3 + 2]) / 3, h = [a[A * 4 + 2], a[B * 4 + 2], a[C * 4 + 2]], q = panels.find((q) => (k === PART.trim || (Math.min(...h) > q.lo && Math.max(...h) < q.hi)) && q.f(x / 3, y, z) < 0); if (!q) return ''; id = q.id; } const n = NAMES[id]; return (SIDED.has(n) ? n + (x > 0 ? 'L' : 'R') : n) + (k === PART.skin ? '' : '+'); }
   /** Removes the triangles of a material and returns the edges of the hole, each as [from, to] in the direction the remaining mesh has them. */
   drop(mat) {
     const { t, m } = this, seen = new Map(), T = [], Mt = [], rim = [];
@@ -91,10 +91,11 @@ export class Soup {
   }
   add(o, { at = [0, 0, 0], scale = [1, 1, 1], ry = 0, mat = null } = {}) { const b = this.count, r = turner(0, ry, 0), neg = scale[0] * scale[1] * scale[2] < 0; for (let i = 0; i < o.count; i++) { const q = r([o.p[i * 3] * scale[0], o.p[i * 3 + 1] * scale[1], o.p[i * 3 + 2] * scale[2]]), k = r(norm([o.n[i * 3] / scale[0], o.n[i * 3 + 1] / scale[1], o.n[i * 3 + 2] / scale[2]])); this.vert(q[0] + at[0], q[1] + at[1], q[2] + at[2], k[0], k[1], k[2], ...o.a.slice(i * 4, i * 4 + 4)); } for (let i = 0; i < o.m.length; i++) { const [x, y, z] = o.t.slice(i * 3, i * 3 + 3); if (neg) this.tri(b + x, b + z, b + y, mat ?? o.m[i]); else this.tri(b + x, b + y, b + z, mat ?? o.m[i]); } return this; }
   /** Arrays for the graphics card: one vertex per place and material. `pick` chooses the materials. With `part` the triangles lie part by part, and `parts` says from where to where. */
-  pack(pick = () => true, part = null) {
-    const map = new Map(), P = [], N = [], K = [], A = [], I = [], { p, n, a, t, m } = this, lots = new Map([['', []]]), parts = [];
-    for (let i = 0; i < m.length; i++) if (pick(m[i])) { const k = part ? part(i) : ''; (lots.get(k) ?? lots.set(k, []).get(k)).push(i); }
-    for (const [id, l] of lots) { const start = I.length; for (const i of l) { const A0 = t[i * 3], B0 = t[i * 3 + 1], C0 = t[i * 3 + 2]; if (A0 === B0 || B0 === C0 || A0 === C0) continue; for (const v of [A0, B0, C0]) { const key = v * 32 + m[i]; let w = map.get(key); if (w === undefined) { w = P.length / 3; map.set(key, w); P.push(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]); N.push(n[v * 3], n[v * 3 + 1], n[v * 3 + 2]); K.push(m[i]); A.push(a[v * 4], a[v * 4 + 1]); } I.push(w); } } if (id) parts.push({ id: id.replace('+', ''), on: id.endsWith('+'), start, count: I.length - start }); }
+  /** part: names the part of a triangle; zone: gives it a number that the material reads, for colours of its own (kind = material + 32 * zone). */
+  pack(pick = () => true, part = null, zone = null) {
+    const map = new Map(), P = [], N = [], K = [], A = [], I = [], { p, n, a, t, m } = this, lots = new Map([['', []]]), parts = [], zn = zone && new Uint8Array(m.length);
+    for (let i = 0; i < m.length; i++) if (pick(m[i])) { const k = part ? part(i) : ''; if (zone) zn[i] = zone(i, k); (lots.get(k) ?? lots.set(k, []).get(k)).push(i); }
+    for (const [id, l] of lots) { const start = I.length; for (const i of l) { const A0 = t[i * 3], B0 = t[i * 3 + 1], C0 = t[i * 3 + 2]; if (A0 === B0 || B0 === C0 || A0 === C0) continue; for (const v of [A0, B0, C0]) { const key = (v * 32 + (zone ? zn[i] : 0)) * 32 + m[i]; let w = map.get(key); if (w === undefined) { w = P.length / 3; map.set(key, w); P.push(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]); N.push(n[v * 3], n[v * 3 + 1], n[v * 3 + 2]); K.push(m[i] + (zone ? zn[i] * 32 : 0)); A.push(a[v * 4], a[v * 4 + 1]); } I.push(w); } } if (id) parts.push({ id: id.replace('+', ''), on: id.endsWith('+'), start, count: I.length - start }); }
     return { position: new Float32Array(P), normal: new Float32Array(N), kind: new Float32Array(K), aux: new Float32Array(A), index: P.length / 3 > 65535 ? new Uint32Array(I) : new Uint16Array(I), parts };
   }
 }

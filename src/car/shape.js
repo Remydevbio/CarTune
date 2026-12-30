@@ -83,7 +83,7 @@ export function cabin(g, look = {}) {
     const sz = clamp(E[2], rz0 + 0.2, rz1 - 0.2); for (let r = 1; r <= nT; r++) { const t = r / nT, x = E[0] * (1 - t), z = lerp(E[2], sz, t); put([x, lid(x, z), z], 9, 0); }
     P.push(col); X.push(aux);
   }
-  const v0 = s.count, t0 = s.m.length, id = s.grid(P, 30, { aux: (c, r) => X[c][r] }); outward(s, id[Math.floor(base.n / 2)][Math.floor(nW / 2)], v0, t0); seam(s, v0);
+  s.now = PART.cab; const v0 = s.count, t0 = s.m.length, id = s.grid(P, 30, { aux: (c, r) => X[c][r] }); s.now = 0; outward(s, id[Math.floor(base.n / 2)][Math.floor(nW / 2)], v0, t0); seam(s, v0);
   if (look.bare) return Object.assign(g, { z0, z1, rz0, rz1, R0 });
   const pa = B.pa ?? 0.045, pc = B.pc ?? 0.1, slant = B.slant ?? 0, lo = B.lo ?? 0.035, hi = Math.max(B.hi ?? 0.035, rr * 1.25 + 0.008), r = B.soft ?? 0.07, span = (y, L) => Math.max(lo - y, y - (L - hi)), wind = (a, y, L) => smax(pa - a, span(y, L), r), rear = (c, y, L) => smax((B.pr ?? 0.06) - c, span(y, L), r), doors = (a, c, y, L) => smax(smax(a + pa * 0.8, c + pc + slant * (y / L), r), span(y, L), r * 0.8);
   const all = (a, h, c, L) => (L > 0.02 ? Math.min(wind(a, h, L), B.noRear ? 1 : rear(c, h, L), doors(a, c, h, L)) : 0.2);

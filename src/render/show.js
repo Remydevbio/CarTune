@@ -6,13 +6,17 @@ import { printOf } from '../car/print.js';
 import { Wreck } from '../car/wreck.js';
 import { Debris } from './debris.js';
 import { buildScene } from './scenery.js';
+import { neon } from '../car/neon.js';
+import { uses } from '../car/patterns.js';
 import { Trail, Air, Flames, TIER } from './fx.js';
 import { Cam } from './cam.js';
 import { nextStage } from './lib.js';
 import { dispose } from './engine.js';
 import { clamp, smooth } from '../sim/rng.js';
-const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), M = new THREE.Matrix4(), HUE = new THREE.Color();
+const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), M = new THREE.Matrix4();
 
+/** Colours of the tyre smoke somebody has paid for: one for each side of the car, null for plain smoke. */
+const dye = ({ smoke, smokeA, smokeB }) => { const c = (v) => { const l = new THREE.Color(v); return [l.r * 1.15 + 0.03, l.g * 1.15 + 0.03, l.b * 1.15 + 0.03]; }; return smoke === 'rainbow' ? 'rainbow' : smoke ? [c(smokeA || '#ff4fb0'), c(smoke === 'two' ? smokeB || '#00e5ff' : smokeA || '#ff4fb0')] : null; };
 /** Shade and neon light on the ground under a car: one soft card each. */
 function underlay(car) {
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false }), g = uniform(new THREE.Vector3()), a = uniform(1), st = uv().sub(0.5).mul(2), box = max(abs(st.x).sub(0.36), abs(st.y).sub(0.6)), d = length(max(vec4(abs(st.x).sub(0.34), abs(st.y).sub(0.58), 0, 0), 0)), dark = smoothstep(0.22, -0.12, box).mul(0.72).mul(a), light = smoothstep(0.46, 0, d).pow(2);
@@ -29,16 +33,16 @@ export class Show {
     this.debris = race.damage === 'off' ? null : new Debris(scene.scene, engine.level === 'low' ? 10 : 26, (x, z) => world.land.h(x, z));
     if (this.lamps) { const l = (this.beam = new THREE.SpotLight('#fff1d8', 0, 130, 0.5, 0.75, 1.35)); scene.scene.add(l, l.target); }
   }
-  static async make(engine, world, race, onstep) { nextStage(); await Promise.all(race.cars.map((o) => o.look.livery === 'toy' && printOf(o.look.body))); const scans = new Map(); for (const o of race.cars) if (o.look.scan && !scans.has(o.look.scan)) scans.set(o.look.scan, await load(o.look.scan, o.look, { still: true, coat: engine.level !== 'low', worn: race.damage !== 'off' }).catch(() => null)); const s = await buildScene(engine, world, onstep), show = new Show(engine, world, s, race, scans); engine.use(s.scene, show.cam.cam, s.look.grade); return show; }
-  _add(o, i, q) { const m = this.scans?.get(o.look.scan) ?? new CarModel(o.look, { q, still: i === 0, coat: this.engine.level !== 'low', worn: !!o.car.dmg }), u = underlay(o.car); this.S.scene.add(m.root, u.o); m.u.head.value = this.lamps; m.u.tail.value = this.lamps ? 1 : 0.25; if (this.world.look.dust) m.u.dirtC?.value.set(...this.world.look.dust.map((x) => x * 0.55)); return { m, u, look: o.look, p: new THREE.Vector3(), q: m.root.quaternion, wreck: o.car.dmg ? new Wreck(m) : null, puff: 0 }; }
+  static async make(engine, world, race, onstep) { nextStage(); await Promise.all(race.cars.map((o) => o.look.livery === 'toy' && printOf(o.look.body))); const scans = new Map(); for (const o of race.cars) if (o.look.scan && !scans.has(o.look.scan)) scans.set(o.look.scan, await load(o.look.scan, o.look, { still: true, coat: engine.level !== 'low', worn: race.damage !== 'off' }).catch(() => null)); const s = await buildScene(engine, world, onstep), show = new Show(engine, world, s, race, scans); show.trail.dye = race.cars.map((o) => dye(o.look)); await Promise.all(show.cars.map((v) => v.m.settled?.())); engine.use(s.scene, show.cam.cam, s.look.grade); return show; }
+  _add(o, i, q) { const m = this.scans?.get(o.look.scan) ?? new CarModel(o.look, { q, still: i === 0, coat: this.engine.level !== 'low', worn: !!o.car.dmg, use: i ? (this.pack ??= uses(this.race.cars.slice(1).map((x) => x.look))) : null }), u = underlay(o.car); this.S.scene.add(m.root, u.o); m.u.head.value = this.lamps; m.u.tail.value = this.lamps ? 1 : 0.25; if (this.world.look.dust) m.u.dirtC?.value.set(...this.world.look.dust.map((x) => x * 0.55)); return { m, u, look: o.look, p: new THREE.Vector3(), q: m.root.quaternion, wreck: o.car.dmg ? new Wreck(m) : null, puff: 0 }; }
   /** A see-through copy of the player's own best lap. */
-  setGhost(tape, look) { if (!tape) return; if (look.scan) look = { ...look, front: 'sylph', body: 'sylph', rear: 'sylph' }; const m = new CarModel(look, { q: 0, coat: false, still: false }), mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, color: '#9fe8ff', opacity: 0.24 }); m.root.traverse((o) => { if (o.isMesh) { o.material = mat; o.castShadow = false; } }); this.S.scene.add(m.root); this.ghost = { m, tape, out: { p: [0, 0, 0], q: [0, 0, 0, 1], steer: 0 } }; }
+  setGhost(tape, look) { if (!tape) return; if (look.scan) look = { ...look, front: 'sylph', body: 'sylph', rear: 'sylph' }; look = { ...look, stickers: [], plate: '' }; const m = new CarModel(look, { q: 0, coat: false, still: false }), mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, color: '#9fe8ff', opacity: 0.24 }); m.root.traverse((o) => { if (o.isMesh) { o.material = mat; o.castShadow = false; } }); this.S.scene.add(m.root); this.ghost = { m, tape, out: { p: [0, 0, 0], q: [0, 0, 0, 1], steer: 0 } }; }
   _pose(v, c, rest, dt) {
     const r = v.m.root, o = c.origin(this._o ??= [0, 0, 0]); X.set(...c.X); Y.set(...c.Y); Z.set(...c.Z); r.quaternion.setFromRotationMatrix(M.makeBasis(X, Y, Z)); r.position.set(o[0] + c.v[0] * rest, o[1] + c.v[1] * rest, o[2] + c.v[2] * rest); v.p.copy(r.position); const cam = v.look.camber ?? 0;
     v.m.wheels.forEach((w, i) => { const h = c.wheels[i]; w.hub.position.y = w.r + clamp(h.c, -0.12, 0.16); const b = v.wreck?.bent[i] ?? 0; w.hub.rotation.set(0, h.steer + b * w.side * (w.front ? -0.05 : 0.03), w.side * (cam + b * 0.09) + b * 0.035 * Math.sin(h.spin)); w.spin.rotation.x = h.spin % 6.28318; }); const u = v.m.u; u.brake.value = c.ctl.brake > 0.05 && c.gear > 0 ? 1 : 0; u.dirt.value = c.dirt; void dt;
     // under the car: shade while it is near the ground, and neon
     const N = c.wheels[0].hit.n, gy = (c.wheels[0].hit.h + c.wheels[1].hit.h + c.wheels[2].hit.h + c.wheels[3].hit.h) / 4, high = Math.max(0, r.position.y - gy); v.u.o.position.set(r.position.x, gy + 0.02, r.position.z); Y.set(N[0], N[1], N[2]); X.crossVectors(Y, Z).normalize(); Z.crossVectors(X, Y).normalize(); v.u.o.quaternion.setFromRotationMatrix(M.makeBasis(X, Y, Z)); v.u.a.value = clamp(1 - high * 1.4, 0, 1) * (this.world.look.night ? 0.8 : 0.55); v.u.o.visible = Y.y > 0.3;
-    const k = v.look.neon; if (k) { HUE.set(v.look.neonColor ?? '#00e5ff'); if (k === 'rainbow') HUE.setHSL((this.t * 0.14) % 1, 1, 0.5); const g = (k === 'pulse' ? 0.45 + 0.55 * Math.sin(this.t * 2.6) ** 2 : 1) * (k === 'wheels' ? 0.25 : 1), day = this.lamps ? 0.55 : 0.1; v.u.g.value.set(HUE.r, HUE.g, HUE.b).multiplyScalar(g * 1.5 * day * clamp(1 - high, 0, 1)); u.glow.value.set(HUE.r, HUE.g, HUE.b).multiplyScalar(5 * (k === 'wheels' ? 1 : g)); }
+    neon(v.look, this.t, u, v.u.g, 1.5 * (this.lamps ? 0.55 : 0.1) * clamp(1 - high, 0, 1));
   }
   /** rest: time that has passed since the last step of the simulation; view: { yaw, back, calm, orbit }. */
   update(dt, rest, view = {}) {

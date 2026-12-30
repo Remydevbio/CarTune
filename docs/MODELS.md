@@ -28,7 +28,7 @@ Everything works without names too, but then the game has to guess. Capitals, un
 | Lamps | contains `Headlight` or `Taillight`: they light up. Without them the game puts a light at each corner |
 | All others | any name. Colour, metal, roughness and clear coat are kept |
 
-Use **one plain colour for the paint**, not a picture. A body with a picture on it is shown as it is, but cannot be repainted.
+Use **one plain colour for the paint**, not a picture. A body with a picture on it is shown as it is and can only be tinted. Every other colour of the model can be changed in the workshop too, under the name of its material, and *Original* always brings the colour of the file back. Panels that are separate objects (see below) can get a colour of their own.
 
 ## Parts that come off in a crash
 

@@ -19,11 +19,14 @@ Keys and touch buttons do the same. Tricks give points, coins and some boost, tw
 
 ## What is in it
 
-- **32 cars** in five classes. Front, body and rear can be swapped between all of them. Rims, tyres, paint, liveries, underglow, and motors that stick out of the bonnet.
+- **32 cars** in five classes. Front, body and rear can be swapped between all of them. Motors stick out of the bonnet if you like.
+- **Paint in many colours**: 31 patterns with outlines, blends from one colour to the next (chameleon, marble, galaxy, oil film), separate colours and finishes for bonnet, roof, doors, wings, bumpers, mirrors and trim, tinted windows and a number plate with your own text.
+- **Rims to play with**: 28 designs, others at the back if you want, with coloured borders, lines, inner rings, caps, nuts and patterns; writing and lines on the tyres; neon under the car and in the wheels; coloured tyre smoke.
+- **339 stickers**: start numbers, your own words, flames, stripes, beasts, skulls, flags. Tap the car to put one there, drag it, turn it, colour it.
 - **More than 120 bolt-on parts in 27 places.** Every place takes its own part, so a splitter, canards, a bull bar and rally lamps go on the same nose. Parts change how the car drives.
 - **Ten kinds of upgrades with five steps each**, five for power (engine, turbo, intake and exhaust, electronics, nitro) and five for the car (weight, suspension, brakes, gearbox, tyre rubber).
 - **15 stages**: ten circuits with laps of about a minute (race track, harbour, airfield, lake road, touge, neon city, canyon, ice, rallycross, coast) and five rally specials of two to three minutes (forest, mountain pass at night, snow, savannah, ash highlands).
-- **Coins** from races and from driving well (slides, flicks, clipped bends, overtaking) buy cars, parts and upgrades.
+- **Coins** from races and from driving well (slides, flicks, clipped bends, overtaking) buy cars, parts, upgrades and looks. What is bought for a car stays with it, and its original colours are always free.
 - **Seven views**, five of them from outside: behind, high, drone, drift, low, bonnet and bumper. Change them while driving with the camera button, a key or the pause menu. A **mirror button** shows the car from the front for as long as it is held.
 - **Damage**: dents, scratches, cracked glass, doors and bumpers that hang loose and fall off. A battered car is a little slower and pulls to its bent side, and is repaired after every event. It can be switched off, or set to be only seen.
 - **A season of five years** with races, duels, drift events, laps against the clock and rally specials, plus every stage on its own.
@@ -53,7 +56,7 @@ The camera needs a secure page (`https://`), which GitHub Pages is. The first sc
 
 Open *Scan or import a car*, choose *3D model* and open the file, or drop it onto the window on a PC. **`.glb` is the best format**, `.fbx` works too. The file stays on the device.
 
-The game finds the wheels, the paint, the glass and the lamps, thins the model out so that it runs on a phone, and puts it into the garage. Colour, finish, livery, wheels, tyres, ride height, lights, underglow and all upgrades can be changed. Shapes and bolt-on parts of other cars do not fit an imported car.
+The game finds the wheels, the paint, the glass and the lamps, thins the model out so that it runs on a phone, and puts it into the garage. Paint, patterns, stickers, every colour of the model, wheels, tyres, ride height, lights, underglow and all upgrades can be changed, and *Original* brings back the colours of the file at any time. Shapes and bolt-on parts of other cars do not fit an imported car.
 
 Motor, weight and grip come from one of the cars of the game, chosen when importing. **It can be changed later** in the workshop under *Motor*, for example when there are more coins: everything else on the car stays, and only the difference to what was paid before is charged. The same goes for scanned toys.
 
@@ -96,4 +99,4 @@ How the code is arranged is described in [docs/ARCHITECTURE.md](docs/ARCHITECTUR
 
 ## Licence
 
-[MIT](LICENSE). The work of others that comes with the game (typeface, landscape scans, libraries, the outline network) keeps its own licence, listed in [public/licences.txt](public/licences.txt).
+[MIT](LICENSE). The work of others that comes with the game (typeface, landscape scans, sticker pictures by the artists of [game-icons.net](https://game-icons.net), libraries, the outline network) keeps its own licence, listed in [public/licences.txt](public/licences.txt).

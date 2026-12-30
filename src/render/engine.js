@@ -1,3 +1,4 @@
+import { decalSize } from '../car/decals.js';
 import * as THREE from 'three/webgpu';
 import { pass, mrt, output, uniform, uv, vec2, vec3, vec4, float, Fn, Loop, mix, smoothstep, length, luminance, fract, sin, dot, screenCoordinate, time, max, min, perspectiveDepthToViewZ, cameraNear, cameraFar, renderOutput } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
@@ -24,7 +25,7 @@ export class Engine {
     this.u = { blur: uniform(1), punch: uniform(0), fade: uniform(1), bloom: uniform(0.3), prev: uniform(new THREE.Matrix4()), inv: uniform(new THREE.Matrix4()), tint: uniform(new THREE.Vector3(1, 1, 1)), lift: uniform(new THREE.Vector3(0, 0, 0)), sat: uniform(1.08), contrast: uniform(1.05), grain: uniform(0.02) };
     this.vp = new THREE.Matrix4(); this.setQuality(quality); new ResizeObserver(() => this.resize()).observe(canvas); addEventListener('resize', () => this.resize()); return this;
   }
-  setQuality(name) { this.auto = name === 'auto'; this.level = this.auto ? (isTouch ? 'medium' : 'high') : name; this.q = QUALITY[this.level]; this.slow = 0; this.drop(); this.resize(); this.onquality?.(this.level); }
+  setQuality(name) { this.auto = name === 'auto'; this.level = this.auto ? (isTouch ? 'medium' : 'high') : name; this.q = QUALITY[this.level]; decalSize(this.level === 'low' ? 1024 : this.level === 'medium' ? 1536 : 2048); this.slow = 0; this.drop(); this.resize(); this.onquality?.(this.level); }
   resize() {
     const c = this.renderer.domElement, w = (this.w = c.clientWidth || innerWidth), h = (this.h = c.clientHeight || innerHeight), ratio = Math.min(devicePixelRatio, this.q.ratio) * (this.scale ?? 1), key = `${w} ${h} ${ratio}`; if (key === this.size) return; this.size = key;
     this.renderer.setPixelRatio(ratio); this.renderer.setSize(w, h, false); this.aspect = w / h; if (this.camera) { this.camera.aspect = this.aspect; this.camera.updateProjectionMatrix(); }
@@ -49,6 +50,8 @@ export class Engine {
     let g = mix(vec3(luminance(col)), col, u.sat).mul(u.tint).add(u.lift); g = max(g, 0).mul(5.5555).pow(u.contrast).div(5.5555); const grain = fract(sin(dot(screenCoordinate.xy.add(fract(time).mul(61)), vec2(12.9898, 78.233))).mul(43758.5453)).sub(0.5).mul(u.grain); const v = smoothstep(1.05, 0.32, r).mul(0.34).add(0.66);
     const out = vec4(g.mul(v).mul(u.fade).mul(grain.add(1)), 1); if (q.samples) pipe.outputNode = out; else { pipe.outputColorTransform = false; pipe.outputNode = fxaa(renderOutput(out)); } this.pipe = pipe; // without multisampling, edges are smoothed at the end
   }
+  /** Lets another picture be drawn before the screen is due for its next one; three.js counts them per refresh. False when it has no such count. */
+  again() { const f = this.renderer._nodes?.nodeFrame; f?.update?.(0); return !!f?.update; }
   render(dt) {
     const { scene, camera, renderer, u } = this; if (!scene) return; camera.updateMatrixWorld(); this.vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); u.prev.value.copy(this.cut ? this.vp : this.last); u.inv.value.copy(this.vp).invert(); (this.last ??= new THREE.Matrix4()).copy(this.vp); this.cut = false;
     u.blur.value = dt > 0 ? Math.min(1.6, (this.shutter ?? 0.62) * (1 / 60) / Math.max(dt, 1 / 144)) : 0;

@@ -12,7 +12,7 @@ Plain JavaScript modules, three.js (`three/webgpu`, falls back to WebGL2 by itse
 | `src/import` | brings in cars from 3D programs (`.glb`, `.fbx`) |
 | `src/ui` | screens, race display, scan camera |
 | `src/input`, `src/audio` | keyboard, gamepad, touch, tilt; sound made while playing |
-| `tools/dev` | helpers for development, `tools/capture` an older stand-alone photo app, `tools/assets` packing of scans |
+| `tools/dev` | helpers for development, `tools/capture` an older stand-alone photo app, `tools/assets` packing of scans and sticker pictures |
 
 ## Physics
 
@@ -40,6 +40,15 @@ The picture follows in `src/car/wreck.js`. The body stays one mesh whose triangl
 
 `src/data/parts.js` lists the parts by place (`PARTS`); a place belongs to a group (`GROUPS`), and a look holds one part per place. `src/car/parts.js` builds them and moves them out of each other's way. Upgrades are in `src/sim/setup.js` (`UPGRADE`, `STEPS`). Both files know how to convert saves of the first version.
 
+## Looks
+
+Everything about how a car looks is in its `look`, a flat record with a few groups (`tone`, `toneFin`, `trim`, `own`, `stickers`). `src/data/custom.js` lists what there is and what it costs (`extras` turns a look into a bill), `src/save.js` compares it with what was paid (`car.got`) and with how the car came (`origin`), which is always free. The pages are in `src/ui/looks.js`.
+
+- One material paints the whole car (`src/car/paint.js`). The vertex attribute `kind` is the material number plus 32 times the number of the panel or wheel (`ZONES` in `custom.js`), plus a fraction for wear. Colours are uniforms, so painting never rebuilds a mesh: only looks outside `SKIN` do.
+- `src/car/patterns.js` has the patterns, blends and rim patterns. They are computed from the place on the car, with edges that stay sharp at every distance.
+- Stickers are drawn onto one picture per car (`src/car/decals.js`) by `src/car/art.js` and projected from the side, from above, from the front or the rear. Cars without stickers have no such picture. The catalogue is `src/data/stickers.js`; `tools/assets/stickers.mjs` makes the pictures.
+- Rivals get patterns, blends and rim colours from their own dice (`dress` in `src/data/field.js`), so their cars and their skill do not depend on it.
+
 ## Scanner
 
 0. `src/ui/camera.js` is the camera screen, `lens.js` handles lens, zoom, focus and photos, `shape.js` draws the see-through car. `stack.js` puts photos with different focus together. `tools/dev/camera.mjs` tries it all with a pretend phone.
@@ -61,7 +70,8 @@ The picture follows in `src/car/wreck.js`. The body stays one mesh whose triangl
 
 1. `read.js` tells a file by its first bytes and reads it with the loaders of three.js. It returns plain triangles and materials, and asks nothing from the network.
 2. `sort.js` finds out what is what. Wheels: by name, otherwise round pieces low down in the four corners, also when all wheels are one piece. They are cut out, put straight if they were steered, and kept once per axle. The front comes from the names of the pieces. The largest surface called body or paint is the paint. Then `meshoptimizer` thins everything out to about 58,000 triangles, and the measures the game needs are taken (wheelbase, wheel sizes, roof, lamps, exhausts). No three.js scene is needed, so it runs in Node.
-3. `model.js` draws the result with the same interface as `src/car/build.js`. Paint is painted by the same material as all cars; every other colour comes from a small table of the model (`M.own` in `src/car/soup.js`). Pictures on a model are shown as they are.
+3. `model.js` draws the result with the same interface as `src/car/build.js`. Paint is painted by the same material as all cars; every other colour comes from a small table of the model (`M.own` in `src/car/soup.js`). Pictures on a model are shown as they are, or tinted.
+4. `colors.js` works out, also for cars imported long ago, which colours a model has, where they are, and which panel every corner belongs to. The record in IndexedDB is never changed by painting, so the original colours are always at hand.
 
 An imported car has version 3 in the scan store and drives like the car chosen for it. Which one that is can be changed later (`swapUnder` in `src/save.js`): for a model it is `look.front`, `look.body` and `look.rear`, for a scanned toy `drive` in its entry of `save.toys`. `load` in `model.js` also opens photographed scans of the first version. What a model should look like is in [MODELS.md](MODELS.md); `tests/import.test.mjs` builds small models and checks what is found.
 

@@ -1,3 +1,4 @@
+import { tubes } from './neon.js';
 import { Soup, M, PART, lerp, clamp, smooth, rbox } from './soup.js';
 import { lampPot, facing, aim } from './details.js';
 
@@ -113,7 +114,7 @@ export function parts(g, look, q = 1) {
   }
   s.now = 0; if (look.cage) { const X = Math.min(g.xi - 0.05, B.wr * 0.86), zf = g.zf - 0.05, zs = g.seat[2] - 0.34, y = B.type === 'open' ? g.seat[1] + 0.92 : g.R0[1] - 0.09, ya = B.type === 'open' ? g.seat[1] + 0.7 : g.R0[0] - 0.1, r = 0.019, T = (...p) => s.tube(p, r, M.orange, { seg: 7 }); T([X, g.floor, zs], [X, y - 0.1, zs], [X - 0.08, y, zs], [0, y + 0.01, zs]); if (B.type !== 'open' && look.cage !== 'half') { T([X, g.floor, zf], [X + 0.02, belt(zf), zf - 0.05], [X - 0.05, ya, g.rz1 + 0.02], [X - 0.08, y, zs]); T([0, ya, g.rz1 + 0.02], [X - 0.05, ya, g.rz1 + 0.02]); } T([X - 0.03, y - 0.05, zs], [X * 0.8, belt(g.zb) - 0.05, g.zb + 0.05]); T([X, g.floor + 0.05, zs], [0, y, zs]); if (look.cage === 'cross' && B.type !== 'open') { T([X, g.floor + 0.12, zf], [X, g.floor + 0.52, zs]); T([X, g.floor + 0.52, zf - 0.05], [X, g.floor + 0.12, zs]); T([X - 0.06, y - 0.02, zs], [0, ya, g.rz1 + 0.02]); } }
   // --- neon tubes under the sills
-  if (['under', 'both', 'pulse', 'rainbow'].includes(look.neon)) { const y = bot(0) + 0.0, za = zRA + rR + 0.15, zb = zFA - rF - 0.15; s.box(sideX(0, y + 0.02) - 0.05, y - 0.004, (za + zb) / 2, 0.012, 0.012, (zb - za) / 2, M.glow); s.box(0, F.bot, zTip - 0.24, 0.42, 0.011, 0.011, M.glow); }
+  if (tubes(look.neon)) { const y = bot(0) + 0.0, za = zRA + rR + 0.15, zb = zFA - rF - 0.15; s.box(sideX(0, y + 0.02) - 0.05, y - 0.004, (za + zb) / 2, 0.012, 0.012, (zb - za) / 2, M.glow); s.box(0, F.bot, zTip - 0.24, 0.42, 0.011, 0.011, M.glow); }
 }
 /** Motor block seen through the bonnet. Left half; y is the height of its shoulders. */
 export function engineUnder(spec) { const s = new Soup(); motor(s, spec.motor[1], spec.motor[0], 'pipes', 0.7); s.mirror(); s.p.forEach((v, i) => { if (i % 3 === 0) s.p[i] = Math.max(-spec.motor[2], Math.min(spec.motor[2], v)); }); return s.pack(); }
@@ -143,6 +144,6 @@ export function pipes(s, g, look, q) {
   if (look.tow) { const x = -w(g.zTip - 0.2) * 0.45, yy = F.bot + 0.07, zz = g.nose(-x, yy) + (look.guard === 'winch' ? 0.13 : 0); if (look.tow === 'strap') { s.tube([[x, yy + 0.02, zz - 0.03], [x, yy + 0.03, zz + 0.07], [x, yy - 0.02, zz + 0.14], [x, yy - 0.05, zz + 0.07], [x, yy - 0.03, zz - 0.03]], 0.008, M.orange, { seg: 6, squash: 3 }); } else { s.tube([[x, yy, zz - 0.04], [x, yy, zz + 0.05]], 0.012, M.orange, { seg: 8 }); const P = []; for (let i = 0; i <= 16; i++) { const a = (i / 16) * Math.PI * 2; P.push([x, yy + Math.sin(a) * 0.042, zz + 0.092 - Math.cos(a) * 0.042]); } s.tube(P, 0.012, M.orange, { seg: 8, caps: false }); } }
   if (look.scoop === 'snorkel' && look.hood !== 'open') { const z1 = lerp(g.zC, g.zTip, 0.3), x0 = w(z1) * 0.9, t = B.type === 'open' ? 1.25 : g.R0[1] + 0.12, xr = B.wr + 0.06, zr = g.rz1 + 0.02; s.tube([[x0 - 0.06, g.belt(z1) - 0.12, z1], [x0 + 0.04, g.belt(z1) - 0.08, z1 - 0.02], [w(g.zC) * 0.97, g.belt(g.zC) + 0.07, g.zC - 0.02], [xr, t - 0.12, zr], [xr, t, zr - 0.02]], 0.034, M.black, { seg: 10 }); s.box(xr, t + 0.05, zr + 0.0, 0.05, 0.06, 0.065, M.black, { bevel: 0.02 }); s.box(xr, t + 0.05, zr + 0.066, 0.04, 0.045, 0.004, M.grille); }
   if (look.roofR === 'whip' && B.type !== 'open') { const zz = g.rz0 + 0.1, x = -B.wr * 0.7, y0 = g.roofY(-x, zz); s.ball(x, y0 + 0.012, zz, 0.024, 0.02, 0.024, M.black, 10); s.tube([[x, y0, zz], [x, y0 + 0.5, zz - 0.05], [x, y0 + 0.95, zz - 0.22]], [0.006, 0.004, 0.002], M.black, { seg: 6 }); s.box(x, y0 + 0.86, zz - 0.27, 0.003, 0.055, 0.085, M.orange); }
-  if (['under', 'both', 'pulse', 'rainbow'].includes(look.neon)) s.box(0, R.bot, zTail + 0.22, 0.42, 0.011, 0.011, M.glow); void B;
+  if (tubes(look.neon)) s.box(0, R.bot, zTail + 0.22, 0.42, 0.011, 0.011, M.glow); void B;
 }
 export { clamp };

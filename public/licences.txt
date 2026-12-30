@@ -32,6 +32,23 @@ THE SOFTWARE.
 
 ==============================================================================
 
+Pictures of the stickers: game-icons.net
+
+246 of the stickers use icons from game-icons.net, made by Lorc, Delapouite,
+John Colburn, Felbrigg, John Redman, Carl Olsen, Sbed, PriorBlue, Willdabeast,
+Viscious Speed, Lord Berandas, Irongamer, HeavenlyDog, Lucas, Faithtoken,
+Skoll, Andy Meneely, Cathelineau, Kier Heyl, Aussiesim, Sparker, Zeromancer,
+Rihlsul, Quoting, Guard13007, DarkZaitzev, SpencerDub, GeneralAce135, Zajkonur,
+Catsu, Starseeker, Pepijn Poolman, Pierre Leducq, Caro Asercion and
+SeregaCthtuf.
+
+Licence: Creative Commons Attribution 3.0 (CC BY 3.0),
+https://creativecommons.org/licenses/by/3.0/ (those of Viscious Speed and
+Zeromancer: CC0). Changes: the numbers in the outlines were rounded, and the
+player gives them colours, borders, sizes and places.
+
+==============================================================================
+
 meshoptimizer (thins out imported 3D models)
 
 MIT License
