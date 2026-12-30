@@ -13,11 +13,11 @@ YEARS.forEach((y, i) => y.events.forEach((e, j) => { e.id = `${i + 1}-${j + 1}`;
 export const EVENTS = YEARS.flatMap((y) => y.events);
 export const MODES = {
   race: { name: 'Race', icon: 'flag', text: 'Eight cars. You start at the back.', won: ['Finish third', 'Finish second', 'Win'] }, duel: { name: 'Duel', icon: 'duel', text: 'You and one rival who knows the way.', won: ['Finish within 5 s', 'Finish within 2 s', 'Win'] },
-  drift: { name: 'Drift', icon: 'drift', text: 'Points for angle, speed and long chains. Near the wall counts double.' }, time: { name: 'Against the clock', icon: 'clock', text: 'A flying start and three laps. The best one counts.' },
-  rally: { name: 'Special stage', icon: 'stage', text: 'Alone from start to finish, against seven times.', won: ['Finish fifth', 'Finish third', 'Win'] }, free: { name: 'Free drive', icon: 'road', text: 'No clock, no rivals, as long as you like.' },
+  drift: { name: 'Drift', icon: 'drift', text: 'Points for angle, speed and long chains. Near the wall counts double. Three rivals collect points as well, one for each star.' }, time: { name: 'Against the clock', icon: 'clock', text: 'A flying start and three laps. The best one counts. Three rivals drive at the pace for one, two and three stars: stay with them.' },
+  rally: { name: 'Special stage', icon: 'stage', text: 'One road from start to finish, eight cars. You start at the back.', won: ['Finish fifth', 'Finish third', 'Win'] }, free: { name: 'Free drive', icon: 'road', text: 'No places and no laps to finish, as long as you like.' },
 };
 /** Seconds for bronze, silver and gold. */
-export const times = (stage, cls, arcade = true) => { const p = (arcade ? PAR : PAR_SIM)[stage]?.[cls] ?? 60; return (arcade ? [1.12, 1.03, 0.955] : [1.12, 1.05, 0.99]).map((k) => p * k); };
+export const times = (stage, cls, arcade = true) => { const p = (arcade ? PAR : PAR_SIM)[stage]?.[cls] ?? 60; return (arcade ? [1.17, 1.075, 0.995] : [1.12, 1.05, 0.99]).map((k) => p * k); };
 const ARC_POINTS = [1.3, 3.2, 6.5];
 /** Points for bronze, silver and gold. */
 export const points = (stage, laps, cls = 'C', arcade = true) => { const L = (PAR[stage]?.len ?? 1200) * laps * (stage === 'touge' || stage === 'neon' ? 0.75 : 1), k = { D: 0.85, C: 1, B: 1.1, A: 1.2, S: 1.35 }[cls]; return (arcade ? ARC_POINTS : [0.55, 1.15, 2.1]).map((x) => Math.round((x * L * k) / 50) * 50); };

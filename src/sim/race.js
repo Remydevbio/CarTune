@@ -10,23 +10,24 @@ export const COUNT = 3.6;
 
 /**
  * One event on a stage, without pictures. mode: race, duel, time, drift, rally or free.
- * entrants: [{ name, look, p, skill (null: a person), aids }]; the first one is the player.
+ * entrants: [{ name, look, p, skill (null: a person), aids, lap, points }]; the first one is the player. Nobody drives alone: `others` in
+ * src/data/field.js says who comes along. lap: seconds a rival takes for each lap (against the clock), points: what it brings home (drift).
  * Everything that happened is told in `events`, which the picture, the sound and the display read and empty.
  */
 export class Race {
-  constructor(world, { mode = 'race', laps = 3, entrants, seed = 1, ghost = null, rivals = null, target = null, arcade = false, damage = 'off' }) { this.damage = damage;
+  constructor(world, { mode = 'race', laps = 3, entrants, seed = 1, ghost = null, target = null, arcade = false, damage = 'off' }) { this.damage = damage;
     this.arcade = arcade;
     this.world = world; const T = (this.track = world.track); this.mode = T.closed ? mode : mode === 'free' ? 'free' : 'rally'; this.laps = T.closed ? (mode === 'free' ? Infinity : laps) : 1; this.events = []; this.t = this.mode === 'free' ? 0 : -COUNT; this.said = 4; this.done = false; this.over = 0; this.target = target; this.ghost = ghost; this.rec = null; this.sub = 0; this.line = world.line ??= racingLine(T); this.r = rng(hash(world.id) + seed * 31);
-    this.cars = entrants.map((e, i) => { const car = new Car(arcade ? sharper(arcadeSpec(e.p), e.skill) : e.p, world); car.no = i; if (damage !== 'off') car.dmg = new Damage({ feel: damage === 'full', share: i ? 0.6 : 1 }); const o = { i, name: e.name, look: e.look, car, skill: e.skill ?? null, bot: null, way: 0, lap: 0, laps: [], best: null, lapAt: 0, time: null, pos: i + 1, splits: [], split: 0, s0: 0, lost: 0, wrong: 0, cut: 0, clean: true, score: i ? null : new DriftScore(arcade) }; if (o.skill != null) { o.bot = new Bot(car, this.line, o.skill, seed * 17 + i); o.bot.base = 1; } else car.aids = arcade ? AIDS.arcade : AIDS[e.aids]?.arcade ? AIDS.relaxed : AIDS[e.aids] ?? AIDS.relaxed; return o; });
-    this.me = this.cars[0]; const m = this.cars.length; this.cars.forEach((o, i) => this._grid(o, m > 1 ? (i ? i - 1 : m - 1) : 0)); this.marks = T.closed ? [1 / 3, 2 / 3, 1].map((f) => f * T.n) : [0.2, 0.4, 0.6, 0.8, 1].map((f) => 14 + f * (world.finish - 14)); this.rivals = rivals; if (this.mode === 'time' || this.mode === 'drift') this._roll();
+    this.cars = entrants.map((e, i) => { const car = new Car(arcade ? sharper(arcadeSpec(e.p), e.skill) : e.p, world); car.no = i; if (damage !== 'off') car.dmg = new Damage({ feel: damage === 'full', share: i ? 0.6 : 1 }); const o = { i, name: e.name, look: e.look, car, skill: e.skill ?? null, bot: null, goal: e.lap ?? null, worth: e.points ?? null, pts: 0, way: 0, lap: 0, laps: [], best: null, lapAt: 0, time: null, pos: i + 1, splits: [], split: 0, s0: 0, lost: 0, wrong: 0, cut: 0, clean: true, score: i ? null : new DriftScore(arcade) }; if (o.skill != null) { o.bot = new Bot(car, this.line, o.skill, seed * 17 + i); if (arcade && mode === 'drift') { o.bot.show = true; car.aids = AIDS.arcade; } } else car.aids = arcade ? AIDS.arcade : AIDS[e.aids]?.arcade ? AIDS.relaxed : AIDS[e.aids] ?? AIDS.relaxed; return o; });
+    this.me = this.cars[0]; const m = this.cars.length; this.cars.forEach((o, i) => this._grid(o, m > 1 ? (i ? i - 1 : m - 1) : 0)); this.marks = T.closed ? [1 / 3, 2 / 3, 1].map((f) => f * T.n) : [0.2, 0.4, 0.6, 0.8, 1].map((f) => 14 + f * (world.finish - 14)); if (this.mode === 'time' || this.mode === 'drift') this._roll(); this._pack(); this._order();
   }
   /** Standing start: slot 0 is in front. The player starts last and has to work for it. */
-  _grid(o, slot) { const T = this.track; let s, d; if (T.closed) { s = T.n - 5 - slot * 7.5; d = (slot % 2 ? 1 : -1) * Math.min(2.4, T.hw[T.W(Math.round(s))] * 0.42); if (this.cars.length === 1) d = 0; o.way = s - T.n; } else { s = 11; d = 0; o.way = 11; } this._put(o, s, d); }
-  /** Rolling start for a lap against the clock. */
-  _roll() { const o = this.me, T = this.track; if (!T.closed) return; const s = T.n - (this.mode === 'time' ? 170 : 60); this._put(o, s, this.line.off[T.W(Math.round(s))], this.mode === 'time' ? Math.min(28, speeds(T, this.line, o.car.p, 0.8).u[T.W(Math.round(s))]) : 0); o.way = s - T.n; if (this.mode === 'time') this.t = 0; }
+  _grid(o, slot) { const T = this.track; let s, d; if (T.closed) { s = T.n - 5 - slot * 7.5; d = (slot % 2 ? 1 : -1) * Math.min(2.4, T.hw[T.W(Math.round(s))] * 0.42); if (this.cars.length === 1) d = 0; o.way = s - T.n; } else { const m = this.cars.length; s = 11 + (m - 1 - slot) * 8; d = m > 1 ? (slot % 2 ? 1 : -1) * Math.min(2.2, T.hw[Math.round(s)] * 0.4) : 0; o.way = s; } this._put(o, s, d); }
+  /** Rolling start for a lap against the clock, a standing one just before the line for drift points. The others go first, the best one in front. */
+  _roll() { const T = this.track; if (!T.closed) return; const time = this.mode === 'time', from = T.n - (time ? 170 : 60), m = this.cars.length; for (const o of this.cars) { const s = from + (o.i ? (m - o.i) * (time ? 21 : 9) : 0), i = T.W(Math.round(s)); this._put(o, s, this.line.off[i], time ? Math.min(28, speeds(T, this.line, o.car.p, 0.8).u[i]) : 0); o.way = s - T.n; } if (time) this.t = 0; }
   _put(o, s, d, v = 0) { const T = this.track, f = T.at(s), P = [0, 1, 2].map((i) => f.P[i] + f.R[i] * d), yaw = Math.atan2(f.T[0], f.T[2]); o.car.reset(P, yaw, [...f.U], v); o.car.s = f.s; o.car.d = d; o.s0 = f.s; o.lost = 0; o.car.hits.length = 0; if (o.bot) { o.bot.stuck = o.bot.back = 0; } }
   /** Back on the road where the car left it. */
-  rescue(o = this.me) { const T = this.track, s = T.closed ? o.safe ?? o.car.s : clamp(o.safe ?? o.car.s, 11, T.n - 60); if (this.t < 0) return; this._put(o, s, clamp(this.line.off[T.W(Math.round(s))], -2, 2), 5); this.say('rescue', o); o.score?.reset(); }
+  rescue(o = this.me) { const T = this.track, s = T.closed ? o.safe ?? o.car.s : clamp(o.safe ?? o.car.s, 11, T.n - 60); if (this.t < 0) return; this._put(o, s, clamp(this.line.off[T.W(Math.round(s))], -2, 2), 5); this.say('rescue', o); o.back = (o.back ?? 0) + 1; if (o.bot && o.most) o.most *= 0.6; o.score?.reset(); }
   /** A trick of the player, n half turns to the left (1), the right (-1) or wherever the hands or the bend point (0). Only in the arcade race. */
   trick(n, dir = 0) { const { me } = this; return this.arcade && this.t >= 0 && !me.time && !me.car.ctl.reverse && spin(me.car, n, dir || (Math.abs(me.car.ctl.steer) > 0.25 ? Math.sign(me.car.ctl.steer) : 0)); }
   say(type, o, more) { this.events.push({ type, me: o === this.me, i: o?.i, ...more }); }
@@ -64,16 +65,31 @@ export class Race {
       const splits = o.splits; o.splits = []; o.clean = true; if (o.lap >= this.laps) { o.time = this.t - Math.max(0, over); o.total = o.laps.reduce((a, b) => a + b, 0); this._finish(o, t, clean, splits); } else this.say('lap', o, { n: o.lap, t, best: o.best === t, clean, ref: this.ghost?.time ?? null }); break;
     }
   }
-  _ref(o, n) { if (o !== this.me) return null; const b = this.rivals?.[0]?.splits ?? this.ghost?.splits ?? o.bestSplits; return b?.[n] ?? null; }
+  _ref(o, n) { if (o !== this.me) return null; const b = this.ghost?.splits ?? o.bestSplits; return b?.[n] ?? null; }
   _finish(o, t, clean, splits) {
-    this._order(); this.say('finish', o, { t: o.time, lap: t, clean, splits, pos: o.pos }); if (o !== this.me) return; this.done = true; o.car.ctl.boost = false; o.score?.close(); if (this.mode === 'race' || this.mode === 'duel') for (const x of this.cars) if (!x.time) { const left = this.laps * this.track.n - x.way, pace = Math.max(12, x.way / Math.max(10, this.t)); x.guess = this.t + left / pace; }
+    this._order(); this.say('finish', o, { t: o.time, lap: t, clean, splits, pos: o.pos }); if (o !== this.me) return; this.done = true; o.car.ctl.boost = false; o.score?.close(); for (const x of this.cars) if (!x.time) { const left = (this.track.closed ? this.laps * this.track.n : this.world.finish) - x.way, pace = Math.max(12, x.way / Math.max(10, this.t)); x.guess = this.t + left / pace; }
     const c = o.car; o.bot = new Bot(c, this.line, 0.45, 5); if (!this.track.closed) o.bot.push = 0.6; // someone takes the car home while you read the results
   }
-  _order() { const l = [...this.cars].sort((a, b) => (a.time && b.time ? a.time - b.time : a.time ? -1 : b.time ? 1 : b.way - a.way)); l.forEach((o, i) => { if (o.pos !== i + 1 && o === this.me && this.t > 3 && !o.time) this.say(i + 1 < o.pos ? 'passed' : 'dropped', o, { pos: i + 1 }); o.pos = i + 1; }); this.order = l; }
-  /** Slipstream, and rivals that neither vanish nor crawl: a few per cent of pace either way. */
-  _help() { const T = this.track; for (const o of this.cars) { const c = o.car; let tow = 0; for (const x of this.cars) { if (x === o) continue; const ds = T.ahead(c.s, x.car.s); if (ds > 3 && ds < 26 && Math.abs(x.car.d - c.d) < 1.6) tow = Math.max(tow, 0.32 * (1 - ds / 26)); } c.tow = (c.tow ?? 0) + (tow - (c.tow ?? 0)) * 0.05; if (o.bot && o !== this.me && !this.me.time) { const gap = o.way - this.me.way; if (this.arcade) this._chase(o, gap); else o.bot.push = clamp(1 - gap * 0.00028, 0.95, 1.035); } } }
-  /** Arcade: rivals stay in the fight. Behind they find hold and power, far in front they take it easier; the good ones more of the first, the relaxed ones more of the second. */
-  _chase(o, gap) { const p = o.car.p, b = (o.base ??= { f: p.gripF, r: p.gripR, W: p.W }), k = clamp(-gap * 0.0007, -0.1 + 0.05 * o.skill, 0.07 + 0.09 * o.skill), g = (1 + k) ** 2; o.bot.push = 1 + k; p.gripF = b.f * g; p.gripR = b.r * g; p.W = b.W * (1 + Math.max(0, k)) ** 2.6; }
+  /** Places: who is in front, in a drift event who has more points, against the clock who has the better lap. */
+  _order() { const by = this.mode === 'drift' ? (a, b) => this.pointsOf(b) - this.pointsOf(a) || b.way - a.way : this.mode === 'time' ? (a, b) => this.lapOf(a) - this.lapOf(b) : (a, b) => (a.time && b.time ? a.time - b.time : a.time ? -1 : b.time ? 1 : b.way - a.way), l = [...this.cars].sort(by); l.forEach((o, i) => { if (o.pos !== i + 1 && o === this.me && this.t > 3 && !o.time && this.mode !== 'free') this.say(i + 1 < o.pos ? 'passed' : 'dropped', o, { pos: i + 1 }); o.pos = i + 1; }); this.order = l; }
+  /** Points of a car so far; a rival's grow with the way it has gone. */
+  pointsOf(o) { return o.score ? o.score.total : o.pts; }
+  /** Best lap of a car; a rival's is the one it drives again and again. */
+  lapOf(o) { return o.goal ?? o.best ?? 1e9; }
+  /** Slipstream, and rivals that stay around the player. */
+  _help() { const T = this.track; for (const o of this.cars) { const c = o.car; let tow = 0; for (const x of this.cars) { if (x === o) continue; const ds = T.ahead(c.s, x.car.s); if (ds > 3 && ds < 26 && Math.abs(x.car.d - c.d) < 1.6) tow = Math.max(tow, 0.32 * (1 - ds / 26)); } c.tow = (c.tow ?? 0) + (tow - (c.tow ?? 0)) * 0.05; if (o.bot && o !== this.me) { if (this.me.time) this._pace(o, 0); else this._chase(o, o.way - this.me.way); } } }
+  /**
+   * Where the rivals like to be, in metres in front of the player (`o.lead`): the best one well ahead, the more so the harder the event, the weakest
+   * a little behind. That way somebody is always near, and a place is still worth what it takes to pass the car that holds it.
+   */
+  _pack() { const l = this.cars.slice(1).sort((a, b) => b.skill - a.skill), m = l.length, far = { time: 60, drift: 45, free: 60 }[this.mode]; l.forEach((o, j) => { const best = far ?? 60 + 170 * o.skill, last = far ? 12 : -40; o.lead = m > 1 ? best + ((last - best) * j) / (m - 1) : best * 0.35; if (o.goal) { const u = speeds(this.track, this.line, o.car.p, o.bot.pace).u; let sum = 0; for (const v of u) sum += 1 / v; o.per = Float32Array.from(u, (v) => o.goal / v / sum); o.late = 0; } }); }
+  /** Further ahead than it likes, a rival eases off, soon and a lot; behind the player it finds hold and power, the good ones more of it. In the simulation all of that is smaller. */
+  _chase(o, gap) {
+    const arc = this.arcade, slow = clamp((gap - o.lead) / 65, 0, 1) * (arc ? 0.46 : 0.3), back = clamp((-gap - 10) * 0.003, 0, this.mode === 'free' ? 0.25 : 0.12 + 0.1 * o.skill); let k = back - slow;
+    if (o.per) { const i = this.track.W(Math.round(o.car.s)); if (slow > 0.02 || this.t < 1) o.late *= 0.98; else o.late = clamp(o.late + DT * 4 * (1 - o.car.speed * o.per[i]), -4, 4); k += clamp(o.late * 0.11, -0.25, 0.3); }
+    if (o.worth) o.pts = Math.max(o.pts, Math.round((o.worth * clamp(o.way / (this.laps * this.track.n), 0, 1)) / 10) * 10); this._pace(o, Math.min(k, arc ? (o.most ??= 0.32 * clamp((0.72 - o.car.p.hcg / o.car.p.width) / 0.1, 0.25, 1)) : o.per ? 0.08 : 0.035)); // tall cars would tip over, and one that has left the road is more careful from then on
+  }
+  _pace(o, k) { const p = o.car.p, b = (o.base ??= { f: p.gripF, r: p.gripR, W: p.W }), up = this.arcade ? Math.max(0, k) : 0, g = (1 + up) ** 2; o.bot.push = 1 + k; p.gripF = b.f * g; p.gripR = b.r * g; p.W = b.W * (1 + up) ** 2.6; }
   _score(dt) { const o = this.me, c = o.car, T = this.track, i = T.W(Math.round(c.s)), right = c.d > 0, ed = T.edge(i, right), room = T.hw[i] + (ed.solid ? (right ? T.shR[i] : T.shL[i]) : 0.2), tail = c.p.zTail - c.p.cg, x = Math.abs(c.d) + Math.abs(Math.sin(c.beta) * tail) * 0.9 + c.p.width * 0.5; const g = c.glide; if (this.arcade && g) {
       if (c.tow > 0.12 && c.speed > 20) g.nitro = Math.min(1, g.nitro + dt * 0.05); if (o.score.near > 0.3 && g.on) g.nitro = Math.min(1, g.nitro + dt * 0.06);
       for (const x of g.events) { if (x.type === 'flick') o.score.bonus(0.5); if (x.type === 'counter') o.score.bonus(0.25); if (x.type === 'trick' && !x.about) o.score.trick((x.rode ? 110 : 150) * (x.air ? 2 : 1) * x.fresh, 0.5 * x.fresh); this.say('arc', o, { ...x, kind: x.type, type: 'arc' }); } g.events.length = 0;
@@ -94,11 +110,4 @@ export class Tape {
 }
 
 /** Rivals have no boost: the better they are, the more hold and power they get instead. */
-export const sharper = (p, skill) => (skill == null ? p : { ...p, gripF: p.gripF * (1 + 0.07 * skill), gripR: p.gripR * (1 + 0.07 * skill), W: p.W * (1 + 0.12 * skill) });
-
-/** Rally: what the others need, worked out from how fast their cars can go here.
- * par: seconds a good arcade driver needs here; the best of them comes close to it, the better the closer. */
-export function rivalTimes(world, list, seed = 1, arcade = false, par = 0) {
-  const T = world.track, line = (world.line ??= racingLine(T)), from = 14, to = world.finish; const all = list.map((e, j) => { const r = rng(seed * 101 + j * 7), p = arcade ? sharper(arcadeSpec(e.p), e.skill) : e.p, u = speeds(T, line, p, 0.66 + 0.24 * e.skill).u, splits = []; let t = 1.4, k = 0; const marks = [0.2, 0.4, 0.6, 0.8, 1].map((f) => from + f * (to - from)); let form = 1 + (r() - 0.5) * 0.03; for (let i = 11; i <= to; i++) { t += (form * 1.02) / Math.max(2, u[i]); if (i >= marks[k]) { splits.push(t); k++; form = 1 + (r() - 0.5) * 0.04; } } return { name: e.name, look: e.look, splits, time: splits[4] ?? t }; }).sort((a, b) => a.time - b.time);
-  if (par && all.length) { const k = (par * (1.13 - 0.15 * Math.max(...list.map((e) => e.skill)))) / all[0].time; for (const e of all) { e.time *= k; e.splits = e.splits.map((x) => x * k); } } return all;
-}
+export const sharper = (p, skill) => (skill == null ? p : { ...p, gripF: p.gripF * (1.03 + 0.09 * skill), gripR: p.gripR * (1.03 + 0.09 * skill), W: p.W * (1.04 + 0.13 * skill) });

@@ -6,7 +6,7 @@ It runs on PC, Android and iOS from any static web host, can be installed, and i
 
 ## Drifting
 
-There is no drift button. Turn in and dab the brake, lift the foot, or floor it in the bend: the tail comes round, and it does not spin. Steering in and more gas give more angle, less of both brings the car back, and the full lock against the slide swings it over to the other side (a *flick*). **Countersteering** holds a slide: steer a little against it with the gas on and the car keeps its angle, more lock makes the angle smaller. The hand brake is there for hairpins, but nothing needs it.
+There is no drift button. Turn in and dab the brake, lift the foot, or floor it in the bend: the tail comes round, and it does not spin. Steering in and more gas give more angle, less of both brings the car back, and the full lock against the slide swings it over to the other side (a *flick*). **Countersteering** holds a slide: steer a little against it with the gas on and the car keeps its angle, more lock makes the angle smaller. The hand brake is there for hairpins, but nothing needs it. Too fast for a bend? Take the foot off and steer: without gas the car turns in hard and slows down by itself.
 
 A slide charges up in three steps: blue, orange, pink. Straighten up and the charge kicks you out of the bend. Sliding, clipping the inside of a bend and brushing walls fill the boost. Chains of slides multiply in drift events; a knock costs the multiplier.
 
@@ -30,6 +30,7 @@ Keys and touch buttons do the same. Tricks give points, coins and some boost, tw
 - **Seven views**, five of them from outside: behind, high, drone, drift, low, bonnet and bumper. Change them while driving with the camera button, a key or the pause menu. A **mirror button** shows the car from the front for as long as it is held.
 - **Damage**: dents, scratches, cracked glass, doors and bumpers that hang loose and fall off. A battered car is a little slower and pulls to its bent side, and is repaired after every event. It can be switched off, or set to be only seen.
 - **A season of five years** with races, duels, drift events, laps against the clock and rally specials, plus every stage on its own.
+- **Rivals in every event**: eight cars in races and rallies, three to beat in drift events and against the clock, one for each star, and others on the road in free drive. They stay around you: they wait when you fall behind and push when you lead.
 - **Arcade driving, or a simulation** with full help, a drift aid or none. Times and points are kept apart.
 - **The toy scanner and your own 3D models**: see below.
 
