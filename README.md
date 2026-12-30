@@ -55,6 +55,8 @@ Open *Scan or import a car*, choose *3D model* and open the file, or drop it ont
 
 The game finds the wheels, the paint, the glass and the lamps, thins the model out so that it runs on a phone, and puts it into the garage. Colour, finish, livery, wheels, tyres, ride height, lights, underglow and all upgrades can be changed. Shapes and bolt-on parts of other cars do not fit an imported car.
 
+Motor, weight and grip come from one of the cars of the game, chosen when importing. **It can be changed later** in the workshop under *Motor*, for example when there are more coins: everything else on the car stays, and only the difference to what was paid before is charged. The same goes for scanned toys.
+
 The model needs four wheels that are separate from the body. Names are optional, but `Wheel_FL`, `Wheel_FR`, `Wheel_RL`, `Wheel_RR` and materials called `Body`, `Glass`, `Headlight`, `Taillight` leave nothing to guesswork. [docs/MODELS.md](docs/MODELS.md) has the details and the settings for Blender.
 
 ## Controls

@@ -63,7 +63,7 @@ The picture follows in `src/car/wreck.js`. The body stays one mesh whose triangl
 2. `sort.js` finds out what is what. Wheels: by name, otherwise round pieces low down in the four corners, also when all wheels are one piece. They are cut out, put straight if they were steered, and kept once per axle. The front comes from the names of the pieces. The largest surface called body or paint is the paint. Then `meshoptimizer` thins everything out to about 58,000 triangles, and the measures the game needs are taken (wheelbase, wheel sizes, roof, lamps, exhausts). No three.js scene is needed, so it runs in Node.
 3. `model.js` draws the result with the same interface as `src/car/build.js`. Paint is painted by the same material as all cars; every other colour comes from a small table of the model (`M.own` in `src/car/soup.js`). Pictures on a model are shown as they are.
 
-An imported car has version 3 in the scan store and drives like the car chosen for it. `load` in `model.js` also opens photographed scans of the first version. What a model should look like is in [MODELS.md](MODELS.md); `tests/import.test.mjs` builds small models and checks what is found.
+An imported car has version 3 in the scan store and drives like the car chosen for it. Which one that is can be changed later (`swapUnder` in `src/save.js`): for a model it is `look.front`, `look.body` and `look.rear`, for a scanned toy `drive` in its entry of `save.toys`. `load` in `model.js` also opens photographed scans of the first version. What a model should look like is in [MODELS.md](MODELS.md); `tests/import.test.mjs` builds small models and checks what is found.
 
 ## Saves
 

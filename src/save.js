@@ -34,6 +34,14 @@ export const carPrice = (id) => priceOf(stockRating(id));
 export const shapePrice = (id) => Math.round((carPrice(id) * 0.22) / 50) * 50;
 export const owns = (id) => save.cars.some((c) => c.made === id);
 export const hasShape = (part, id) => save.shapes[part].includes(id) || owns(id);
+/** Scans and imported models take motor, weight and grip from a car of the game, the one underneath. It can be changed at any time; paint, wheels, set-up and upgrades stay. */
+export const isOwn = (c) => !!c && (!!c.scan || (isToy(c.made) && c.look.body === c.made));
+export const under = (c) => (c.scan ? c.look.body : CAR[c.made].like);
+/** Half the price of that car, less what was paid before; free for cars one has, and for the three to start with. */
+export const underPrice = (id, paid = 0) => (owns(id) || ['hachi', 'tegel', 'pocket'].includes(id) ? 0 : Math.max(0, Math.round((carPrice(id) * 0.5) / 50) * 50 - paid));
+/** The numbers a car would have with another one underneath. */
+export function tryUnder(car, id, o = { up: car.up, tune: car.tune, tyre: 'sport' }) { if (car.scan) return setup({ ...car.look, front: id, body: id, rear: id }, o); const t = save.toys[car.made]; addToy(car.made, { ...t, drive: id }); try { return setup(car.look, o); } finally { addToy(car.made, t); } }
+export function swapUnder(car, id) { const p = underPrice(id, car.paid); if (!isOwn(car) || !CAR[id] || isToy(id) || p > save.credits) return false; save.credits -= p; car.paid = (car.paid ?? 0) + p; if (car.scan) Object.assign(car.look, { front: id, body: id, rear: id }); else { save.toys[car.made].drive = id; addToy(car.made, save.toys[car.made]); stockPoints.delete(car.made); } keep(); return true; }
 /** A new car in the garage. */
 export function addCar(id, more = {}) { const n = CAR[id]; const c = { id: `c${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`, made: id, name: n.name, look: stock(id), up: {}, tune: {}, tyre: 'sport', tyres: ['street', 'sport'], got: [], km: 0, ...more }; save.cars.push(c); save.cur = c.id; keep(); return c; }
 export function buyCar(id) { const p = carPrice(id); if (save.credits < p) return null; save.credits -= p; return addCar(id); }
