@@ -18,7 +18,7 @@ export const MODES = {
 };
 /** Seconds for bronze, silver and gold. */
 export const times = (stage, cls, arcade = true) => { const p = (arcade ? PAR : PAR_SIM)[stage]?.[cls] ?? 60; return (arcade ? [1.17, 1.075, 0.995] : [1.12, 1.05, 0.99]).map((k) => p * k); };
-const ARC_POINTS = [1.3, 3.2, 6.5];
+const ARC_POINTS = [0.8, 1.9, 4.3];
 /** Points for bronze, silver and gold. */
 export const points = (stage, laps, cls = 'C', arcade = true) => { const L = (PAR[stage]?.len ?? 1200) * laps * (stage === 'touge' || stage === 'neon' ? 0.75 : 1), k = { D: 0.85, C: 1, B: 1.1, A: 1.2, S: 1.35 }[cls]; return (arcade ? ARC_POINTS : [0.55, 1.15, 2.1]).map((x) => Math.round((x * L * k) / 50) * 50); };
 /** Stars for a result: 0 to 3. */
