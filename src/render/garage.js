@@ -1,7 +1,7 @@
 import { THREE, loadMat, texture, vec2, vec3, float, mix, smoothstep, vnoise, positionWorld } from './lib.js';
 import { uniform, length, atan, abs, fract, step, clamp as clampN, color } from 'three/tsl';
 import { CarModel } from '../car/model.js';
-import { ScanModel } from '../scan/model.js';
+import { load } from '../import/model.js';
 import { clamp, lerp } from '../sim/rng.js';
 const HUE = new THREE.Color();
 /** Where the camera stands for each part of the car: angle, height, distance, height it looks at, along the car. */
@@ -23,7 +23,7 @@ export class Garage {
   use() { this.engine.use(this.scene, this.cam, { exposure: 1, sat: 1.06, contrast: 1.04, bloom: 0.14, threshold: 1.6 }); }
   /** Shows a car: a look from the workshop, or a scanned one. */
   async show(car) {
-    const look = car?.look ?? car; if (!look) return; if (car.scan) { if (this.scanId !== car.scan) { const m = await ScanModel.load(car.scan, look, { still: false }).catch(() => null); if (m) { this._clear(); this.model = m; this.scanId = car.scan; this.hold.add(m.root); } } if (this.scanId === car.scan) { this.model.set(look); this.look = look; this.model.pose({ steer: this.wheel ?? 0.38 }); return; } }
+    const look = car?.look ?? car; if (!look) return; if (car.scan) { if (this.scanId !== car.scan) { const m = await load(car.scan, look, { still: false }).catch(() => null); if (m) { this._clear(); this.model = m; this.scanId = car.scan; this.hold.add(m.root); } } if (this.scanId === car.scan) { this.model.set(look); this.look = look; this.model.pose({ steer: this.wheel ?? 0.38 }); return; } }
     if (!this.model || this.scanId) { this._clear(); this.model = new CarModel(look, { q: 1, still: false }); this.hold.add(this.model.root); } else this.model.set(look); this.look = look; this.model.pose({ steer: this.wheel ?? 0.38 }); this.model.u.tail.value = 0.3;
   }
   /** A model that is not saved yet, from the scanner. */

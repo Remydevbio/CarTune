@@ -1,0 +1,51 @@
+# Making a car model for CarTune
+
+The game reads **`.glb`** (best) and **`.fbx`**. A `.glb` file holds everything in one file: shape, names, metal, gloss and see-through glass. It cannot read `.blend` files, and it does not take `.obj`, which loses most of the materials.
+
+## What the model needs
+
+- **Four wheels, separate from the body**, standing at the corners. Each may have any number of parts (tyre, rim, spokes, hub). They can also be one single piece, as long as the four do not touch.
+- **Just the car.** No studio floor, lights or background. A floor is left out if it is wider than the car, but it is better not to export it.
+
+Size and direction do not matter much: a model that is not between 2.4 and 7.5 m long is brought to 4.4 m, and the length can be changed when importing.
+
+## Names that help
+
+Everything works without names too, but then the game has to guess. Capitals, underscores and numbers such as `.001` do not matter.
+
+| What | Name of the object |
+| --- | --- |
+| Wheels | `Wheel_FL`, `Wheel_FR`, `Wheel_RL`, `Wheel_RR` (as an empty with the parts below it, or as one object) |
+| Tyre | contains `Tire` or `Tyre`: its colour is kept when other rims are fitted |
+| Brake calipers | contains `Caliper`: they do not turn with the wheel |
+| Ends of the exhaust | contains `Exhaust` and `Tip`: smoke and flames come out there |
+| Front and rear | words such as `Hood`, `Headlight`, `Front`, `Trunk`, `Taillight`, `Rear` tell where the nose is |
+
+| What | Name of the material |
+| --- | --- |
+| Paint that can be changed in the workshop | contains `Body` or `Paint` |
+| Windows | contains `Glass`, or has an alpha below 0.93 |
+| Lamps | contains `Headlight` or `Taillight`: they light up. Without them the game puts a light at each corner |
+| All others | any name. Colour, metal, roughness and clear coat are kept |
+
+Use **one plain colour for the paint**, not a picture. A body with a picture on it is shown as it is, but cannot be repainted.
+
+## Export from Blender
+
+*File > Export > glTF 2.0*
+
+- Format: **glTF Binary (.glb)**
+- Transform: **+Y Up** on
+- Data > Mesh: **Apply Modifiers** on, **Normals** on
+- Data > Compression (Draco): **off**
+- Lights and cameras off. With *Selected Objects* only the car is exported.
+
+For `.fbx`, the settings Blender starts with are fine.
+
+## Triangles
+
+The game draws a car with up to about 58,000 triangles (44,000 for the body, 3,600 per wheel) and thins out anything finer by itself. A model below that is used as it is. Models with several hundred thousand triangles take longer to import and can be too much for a phone; export a lighter version then.
+
+## In the game
+
+*Scan or import a car > 3D model > Open a 3D model*. Check the car, turn it round with *The nose is at the other end* if needed, choose name, length and the car whose motor and chassis it gets. In the garage it can be saved as a `.toycar` file for another device.

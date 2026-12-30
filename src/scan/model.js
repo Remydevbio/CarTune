@@ -1,17 +1,13 @@
 import { THREE, carUniforms, setLook, carMaterial, geometry } from '../car/paint.js';
 import { texture, float, vec2, vec3, mix, smoothstep, step, positionGeometry, normalGeometry, attribute, hash, floor, clamp, max, min, uv, length, uniform, mrt, output } from 'three/tsl';
 import { wheel, brake } from '../car/wheels.js';
-import * as store from '../store.js';
-const ready = new Map(), pic = async (d) => { let img = d; if (d instanceof Blob) img = await createImageBitmap(d); else if (d.px) img = await createImageBitmap(new ImageData(new Uint8ClampedArray(d.px), d.w, d.h)); const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; };
+const pic = async (d) => { let img = d; if (d instanceof Blob) img = await createImageBitmap(d); else if (d.px) img = await createImageBitmap(new ImageData(new Uint8ClampedArray(d.px), d.w, d.h)); const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; };
 /** Measures of a scanned car in metres; `long` is how long the full-size car shall be. */
 export function measures(s, long) {
   const k = long / s.length, mid = (s.front + s.rear) / 2, [rF, rR] = s.r.map((r) => r * k), out = s.y.map((y) => y * k), tw = s.tw.map((t) => t * k); return { k, wb: (s.front - s.rear) * k, zF: (s.front - mid) * k, zR: (s.rear - mid) * k, rF, rR, tF: out[0] - tw[0] / 2, tR: out[1] - tw[1] / 2, twF: tw[0], twR: tw[1], half: s.wide * k, zTip: (s.length / 2 - mid) * k, zTail: (-s.length / 2 - mid) * k, roof: s.high * k, bot: s.floor * k, mid };
 }
 /** A toy car from the scanner. Can be used wherever a CarModel can. */
 export class ScanModel {
-  /** Loads a saved scan; the pictures stay in memory for the next time. */
-  static async load(id, look, o) { if (!ready.has(id)) ready.set(id, (async () => { const d = await store.get('scans', id); if (!d) throw new Error('no scan'); return ScanModel.prepare(d); })()); try { return new ScanModel(await ready.get(id), look, o); } catch (e) { ready.delete(id); throw e; } }
-  static forget(id) { ready.delete(id); }
   static async prepare(d) { return { ...d, map: await pic(d.tex), rim: await Promise.all(d.rims.map(pic)) }; }
   constructor(d, look = {}, { coat = true, still = true, q = 1 } = {}) {
     this.d = d; this.q = q; this.u = carUniforms(); this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body); this.wheels = []; this.mat = carMaterial(this.u, { coat, still }); this.skin = this._material(coat, still); this.toy = [0, 1].map((i) => this._rim(i, still)); this.set(look);

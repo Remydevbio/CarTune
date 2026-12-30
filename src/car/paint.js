@@ -29,9 +29,10 @@ function livery(u, p, n) {
 }
 
 /** One material for the whole car: a single draw call for body and wheels alike. */
-export function carMaterial(u, { coat = true, still = true, print = null } = {}) {
+export function carMaterial(u, { coat = true, still = true, print = null, own = null } = {}) {
   const m = coat ? new THREE.MeshPhysicalNodeMaterial({ side: THREE.DoubleSide }) : new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide }), k = attribute('kind', 'float'), a = attribute('aux', 'vec2'), id = int(k.add(0.5)), p = positionGeometry, n = normalGeometry, is = (v) => step(abs(k.sub(v)), 0.5), V = normalize(positionView.negate()), nv = clamp(dot(normalView, V), 0, 1);
-  const base = table[0].element(id), more = table[1].element(id), body = is(M.paint), sec = is(M.second), rim = is(M.rim), rub = is(M.rubber), lamp = is(M.lamp), tl = is(M.tail), lv = livery(u, p, n).mul(body).toVar();
+  // colours that an imported model brings along: aux.x is the number of the material
+  const mine = own && is(M.own), nr = own && int(a.x.mul(mine).add(0.5)), T0 = own && uniformArray(own.map((o) => new THREE.Vector4(...o.c, o.rough)), 'vec4'), T1 = own && uniformArray(own.map((o) => new THREE.Vector4(o.metal, o.coat, 0, 0)), 'vec4'), base = own ? mix(table[0].element(id), T0.element(nr), mine) : table[0].element(id), more = own ? mix(table[1].element(id), T1.element(nr), mine) : table[1].element(id), body = is(M.paint), sec = is(M.second), rim = is(M.rim), rub = is(M.rubber), lamp = is(M.lamp), tl = is(M.tail), lv = livery(u, p, n).mul(body).toVar();
   // paint: flakes glitter, pearl turns towards its second colour at a low angle, candy gets deeper
   let c1 = mix(u.c1, u.c2, lv); const turn = pow(float(1).sub(nv), 1.6); c1 = mix(c1, mix(c1, u.c2, turn.mul(0.95)), u.flip.mul(lv.oneMinus())); c1 = mix(c1, c1.mul(mix(float(1.35), float(0.35), turn)), u.candy); const cellF = floor(p.mul(520)), flake = hash(cellF.x.add(cellF.y.mul(57.3)).add(cellF.z.mul(131.7))); c1 = c1.mul(flake.sub(0.5).mul(0.17).mul(u.fin.w).mul(smoothstep(-6.5, -2, positionView.z)).add(1));
   const weave = step(0.5, fract(p.x.mul(60).add(floor(p.z.mul(60).add(p.y.mul(60))).mul(0.5)))).mul(0.6).add(0.7);
@@ -46,7 +47,7 @@ export function carMaterial(u, { coat = true, still = true, print = null } = {})
   // dirt climbs from the sills and the wheels
   const low = smoothstep(0.75, 0.12, p.y).mul(0.8).add(0.2), grain = hash(floor(p.mul(70)).dot(vec3(1, 57, 113))).mul(0.5).add(0.5), dirt = clamp(u.dirt.mul(low).mul(grain).mul(1.25), 0, 0.92).mul(float(1).sub(is(M.glow))).toVar(); c = mix(c, u.dirtC, dirt);
   m.colorNode = c; let rough = mix(base.w, u.fin.x, max(body, sec)); rough = mix(rough, u.rimFin.x, rim); rough = mix(rough, 0.4, is(M.caliper)); if (pr) rough = rough.mul(cov.oneMinus()).add(pr.rough.mul(body).mul(u.print)); m.roughnessNode = mix(rough, 0.95, dirt); let met = mix(more.x, u.fin.y, max(body, sec)); met = mix(met, u.rimFin.y, rim); if (pr) met = met.mul(cov.oneMinus()).add(pr.metal.mul(body).mul(u.print)); m.metalnessNode = met.mul(dirt.oneMinus());
-  if (coat) { m.clearcoatNode = max(body, sec).mul(u.fin.z).add(is(M.carbon).mul(0.8)).add(max(lamp, tl)).mul(dirt.oneMinus()); m.clearcoatRoughnessNode = float(0.045); }
+  if (coat) { m.clearcoatNode = max(body, sec).mul(u.fin.z).add(is(M.carbon).mul(0.8)).add(max(lamp, tl)).add(more.y).mul(dirt.oneMinus()); m.clearcoatRoughnessNode = float(0.045); }
   const lit = u.head.mul(lamp).mul(mix(mix(float(0.5), float(1.6), eye), bowl.mul(1.5), pot)), red = tl.mul(u.tail.mul(0.7).add(u.brake.mul(2.2))).mul(grid); m.emissiveNode = u.lampC.mul(lit.mul(7)).add(vec3(1, 0.035, 0.02).mul(red)).add(u.glow.mul(is(M.glow)));
   if (still) m.mrtNode = mrt({ output, still: float(1) }); return m;
 }

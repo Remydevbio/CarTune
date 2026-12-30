@@ -1,6 +1,6 @@
 # CarTune
 
-A car game for the browser: arcade racing that likes to go sideways, with a full simulation underneath for those who want it. Build your own car from the shapes of 32 others, tune it, or scan a toy car with your phone and drive it.
+A car game for the browser: arcade racing that likes to go sideways, with a full simulation underneath for those who want it. Build your own car from the shapes of 32 others, tune it, scan a toy car with your phone, or bring your own 3D model, and drive it.
 
 It runs on PC, Android and iOS from any static web host, can be installed, and is played with keyboard, gamepad or touch screen.
 
@@ -20,11 +20,11 @@ A slide charges up in three steps: blue, orange, pink. Straighten up and the cha
 - **Seven views**, five of them from outside: behind, high, drone, drift, low, bonnet and bumper.
 - **A season of five years** with races, duels, drift events, laps against the clock and rally specials, plus every stage on its own.
 - **Arcade driving, or a simulation** with full help, a drift aid or none. Times and points are kept apart.
-- **The toy scanner**: see below.
+- **The toy scanner and your own 3D models**: see below.
 
 ## Scanning a toy car
 
-Open *Scan a toy car* in the game. Everything happens on the device; no picture is sent anywhere.
+Open *Scan or import a car* in the game. Everything happens on the device; no picture is sent anywhere.
 
 The game does not paste the photos onto the car. It measures the toy, builds it anew from the same kind of body the other cars have, and draws its paint, stripes, lettering, windows, chrome and wheels in a few clean colours. So a scanned car is a car like any other: it can be painted, tuned, fitted with parts, and its front, body and rear mixed with those of other cars. Small details are left out on purpose.
 
@@ -40,6 +40,14 @@ The camera shows a see-through car at the place and size your toy should have, s
 Soft, even light and a background in another colour than the car help most. Shiny, chromed or see-through toys are difficult. Afterwards you check where the wheels are, choose a name, the length of the real car and which car's motor and chassis it gets. Scanned cars can be saved as `.toycar` files and moved to another device.
 
 The camera needs a secure page (`https://`), which GitHub Pages is. The first scan downloads about 20 MB.
+
+## Importing a 3D model
+
+Open *Scan or import a car*, choose *3D model* and open the file, or drop it onto the window on a PC. **`.glb` is the best format**, `.fbx` works too. The file stays on the device.
+
+The game finds the wheels, the paint, the glass and the lamps, thins the model out so that it runs on a phone, and puts it into the garage. Colour, finish, livery, wheels, tyres, ride height, lights, underglow and all upgrades can be changed. Shapes and bolt-on parts of other cars do not fit an imported car.
+
+The model needs four wheels that are separate from the body. Names are optional, but `Wheel_FL`, `Wheel_FR`, `Wheel_RL`, `Wheel_RR` and materials called `Body`, `Glass`, `Headlight`, `Taillight` leave nothing to guesswork. [docs/MODELS.md](docs/MODELS.md) has the details and the settings for Blender.
 
 ## Controls
 
@@ -70,4 +78,8 @@ npm run build       # writes dist/
 
 `dist/` works from any folder of any static host. For GitHub Pages, set *Settings > Pages > Source* to *GitHub Actions* once; `.github/workflows/pages.yml` then tests, builds and publishes every push to `main`.
 
-How the code is arranged is described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The work of others used here is listed in [public/licences.txt](public/licences.txt).
+How the code is arranged is described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Licence
+
+[MIT](LICENSE). The work of others that comes with the game (typeface, landscape scans, libraries, the outline network) keeps its own licence, listed in [public/licences.txt](public/licences.txt).

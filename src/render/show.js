@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { uv, vec4, float, smoothstep, abs, max, uniform, length } from 'three/tsl';
 import { CarModel } from '../car/model.js';
-import { ScanModel } from '../scan/model.js';
+import { load } from '../import/model.js';
 import { printOf } from '../car/print.js';
 import { buildScene } from './scenery.js';
 import { Trail, Air, Flames, TIER } from './fx.js';
@@ -26,7 +26,7 @@ export class Show {
     this.cars = race.cars.map((o, i) => this._add(o, i, i ? q : 1)); this.ghost = null; this.wind = race.arcade ? new Air(scene.scene, engine, 'wind', sun) : null; if (race.arcade) this.cars[0].fire = new Flames(this.cars[0].m.root, this.cars[0].m.spec?.exits, race.me.car.p.zTail);
     if (this.lamps) { const l = (this.beam = new THREE.SpotLight('#fff1d8', 0, 130, 0.5, 0.75, 1.35)); scene.scene.add(l, l.target); }
   }
-  static async make(engine, world, race, onstep) { nextStage(); await Promise.all(race.cars.map((o) => o.look.livery === 'toy' && printOf(o.look.body))); const scans = new Map(); for (const o of race.cars) if (o.look.scan && !scans.has(o.look.scan)) scans.set(o.look.scan, await ScanModel.load(o.look.scan, o.look, { still: true, coat: engine.level !== 'low' }).catch(() => null)); const s = await buildScene(engine, world, onstep), show = new Show(engine, world, s, race, scans); engine.use(s.scene, show.cam.cam, s.look.grade); return show; }
+  static async make(engine, world, race, onstep) { nextStage(); await Promise.all(race.cars.map((o) => o.look.livery === 'toy' && printOf(o.look.body))); const scans = new Map(); for (const o of race.cars) if (o.look.scan && !scans.has(o.look.scan)) scans.set(o.look.scan, await load(o.look.scan, o.look, { still: true, coat: engine.level !== 'low' }).catch(() => null)); const s = await buildScene(engine, world, onstep), show = new Show(engine, world, s, race, scans); engine.use(s.scene, show.cam.cam, s.look.grade); return show; }
   _add(o, i, q) { const m = this.scans?.get(o.look.scan) ?? new CarModel(o.look, { q, still: i === 0, coat: this.engine.level !== 'low' }), u = underlay(o.car); this.S.scene.add(m.root, u.o); m.u.head.value = this.lamps; m.u.tail.value = this.lamps ? 1 : 0.25; if (this.world.look.dust) m.u.dirtC?.value.set(...this.world.look.dust.map((x) => x * 0.55)); return { m, u, look: o.look, p: new THREE.Vector3(), q: m.root.quaternion }; }
   /** A see-through copy of the player's own best lap. */
   setGhost(tape, look) { if (!tape) return; if (look.scan) look = { ...look, front: 'sylph', body: 'sylph', rear: 'sylph' }; const m = new CarModel(look, { q: 0, coat: false, still: false }), mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, color: '#9fe8ff', opacity: 0.24 }); m.root.traverse((o) => { if (o.isMesh) { o.material = mat; o.castShadow = false; } }); this.S.scene.add(m.root); this.ghost = { m, tape, out: { p: [0, 0, 0], q: [0, 0, 0, 1], steer: 0 } }; }

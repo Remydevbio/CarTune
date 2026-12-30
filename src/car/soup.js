@@ -3,7 +3,7 @@
  * cutting functions may use; every triangle has a material number. Cutting puts new vertices exactly on the curve, so window
  * frames, lamps and wheel arches come out as clean lines however coarse the mesh is.
  */
-export const M = { paint: 0, second: 1, black: 2, chrome: 3, lamp: 4, tail: 5, grille: 6, rubber: 7, rim: 8, disc: 9, caliper: 10, cabin: 11, glow: 12, gap: 13, steel: 14, glass: 15, orange: 16, carbon: 17, seat: 18, wood: 19, plate: 20, lip: 21, duck: 22 };
+export const M = { paint: 0, second: 1, black: 2, chrome: 3, lamp: 4, tail: 5, grille: 6, rubber: 7, rim: 8, disc: 9, caliper: 10, cabin: 11, glow: 12, gap: 13, steel: 14, glass: 15, orange: 16, carbon: 17, seat: 18, wood: 19, plate: 20, lip: 21, duck: 22, own: 23 };
 
 export class Soup {
   constructor() { this.p = []; this.n = []; this.a = []; this.t = []; this.m = []; this.count = 0; }
