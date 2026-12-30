@@ -24,7 +24,7 @@ export const RIM_PARTS = { rimLip: { name: 'Border', price: 300, note: 'The edge
 export const RIM_FINISH = [['', 'Metallic', 0], ['gloss', 'Gloss paint', 150], ['satin', 'Satin', 200], ['matte', 'Matt', 200], ['chrome', 'Chrome', 900]];
 export const RIM_PATTERN = [['', 'One colour', 0], ['fade', 'Fade to the edge', 400], ['every', 'Every other spoke', 450], ['flank', 'Sides of the spokes', 450], ['half', 'Half and half', 350], ['cake', 'Slices', 500], ['swirl', 'Swirl', 600], ['rings', 'Rings', 500], ['rainbow', 'Rainbow', 1200]];
 /** Single prices: [name, price]. */
-export const ONCE = { line: ['line round the pattern', 250], wallColor: ['tyre wall colour', 150], glassColor: ['coloured glass', 400], tyreColor: ['tyre colour', 400], plate: ['number plate', 150], plateColor: ['plate colour', 100], rimB: ['other rims at the back', 200] };
+export const ONCE = { line: ['line round the pattern', 250], wallColor: ['tyre wall colour', 150], glassColor: ['coloured windows', 400], tyreColor: ['tyre colour', 400], plate: ['number plate', 150], plateColor: ['plate colour', 100], rimB: ['other rims at the back', 200] };
 export const SMOKE = [['', 'White', 0], ['color', 'Coloured', 900], ['two', 'Two colours', 1300], ['rainbow', 'Rainbow', 2200]];
 /** Everything of this kind that a look uses: [[key it is remembered by, name, price]]. */
 export function extras(look, { rims = [], stickers = {} } = {}) {

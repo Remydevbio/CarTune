@@ -24,7 +24,8 @@ Everything works without names too, but then the game has to guess. Capitals, un
 | What | Name of the material |
 | --- | --- |
 | Paint that can be changed in the workshop | contains `Body` or `Paint` |
-| Windows | contains `Glass`, or has an alpha below 0.93 |
+| Windows | contains `Glass`, or has an alpha below 0.93. The colour of the glass is kept, clear or coloured |
+| Clear covers of lamps | see-through too, on an object or with a material called `Headlight`, `Taillight`, `Lamp` or `Light`. They stay clear when the windows get another colour |
 | Lamps | contains `Headlight` or `Taillight`: they light up. Without them the game puts a light at each corner |
 | All others | any name. Colour, metal, roughness and clear coat are kept |
 
@@ -51,7 +52,7 @@ Two scripts help with this:
 - [`tools/blender/damage_parts.py`](../tools/blender/damage_parts.py) works in Blender. It cuts a body in one piece into bonnet, boot lid, doors, bumpers and wings from a few measures, makes lamps out of the skin of the body, and puts a beam and a radiator behind the bumpers.
 - [`tools/blender/check_damage_parts.py`](../tools/blender/check_damage_parts.py) needs only Python: `python3 check_damage_parts.py car.glb` lists the parts the game will find and what is missing.
 
-Cars that were imported before version 0.5 get dents and scratches. Import the file again to get its parts.
+Cars that were imported before version 0.5 get dents and scratches. Import the file again to get its parts. Clear lamp covers of cars imported before version 0.7.2 take the colour of the windows until the file is imported again.
 
 ## Export from Blender
 

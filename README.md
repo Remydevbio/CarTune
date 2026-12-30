@@ -57,7 +57,7 @@ The camera needs a secure page (`https://`), which GitHub Pages is. The first sc
 
 Open *Scan or import a car*, choose *3D model* and open the file, or drop it onto the window on a PC. **`.glb` is the best format**, `.fbx` works too. The file stays on the device.
 
-The game finds the wheels, the paint, the glass and the lamps, thins the model out so that it runs on a phone, and puts it into the garage. Paint, patterns, stickers, every colour of the model, wheels, tyres, ride height, lights, underglow and all upgrades can be changed, and *Original* brings back the colours of the file at any time. Shapes and bolt-on parts of other cars do not fit an imported car.
+The game finds the wheels, the paint, the glass and the lamps, thins the model out so that it runs on a phone, and puts it into the garage. Paint, patterns, stickers, windows, every colour of the model, wheels, tyres, ride height, lights, underglow and all upgrades can be changed, and *Original* brings back the colours of the file at any time. Shapes and bolt-on parts of other cars do not fit an imported car.
 
 Motor, weight and grip come from one of the cars of the game, chosen when importing. **It can be changed later** in the workshop under *Motor*, for example when there are more coins: everything else on the car stays, and only the difference to what was paid before is charged. The same goes for scanned toys.
 
