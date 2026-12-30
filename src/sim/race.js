@@ -3,6 +3,7 @@ import { Bot } from './bot.js';
 import { racingLine, speeds } from './line.js';
 import { DriftScore } from './score.js';
 import { arcadeSpec } from './arcade.js';
+import { Damage } from './damage.js';
 import { clamp, rng, hash } from './rng.js';
 export const DT = 1 / 240;
 export const COUNT = 3.6;
@@ -13,10 +14,10 @@ export const COUNT = 3.6;
  * Everything that happened is told in `events`, which the picture, the sound and the display read and empty.
  */
 export class Race {
-  constructor(world, { mode = 'race', laps = 3, entrants, seed = 1, ghost = null, rivals = null, target = null, arcade = false }) {
+  constructor(world, { mode = 'race', laps = 3, entrants, seed = 1, ghost = null, rivals = null, target = null, arcade = false, damage = 'off' }) { this.damage = damage;
     this.arcade = arcade;
     this.world = world; const T = (this.track = world.track); this.mode = T.closed ? mode : mode === 'free' ? 'free' : 'rally'; this.laps = T.closed ? (mode === 'free' ? Infinity : laps) : 1; this.events = []; this.t = this.mode === 'free' ? 0 : -COUNT; this.said = 4; this.done = false; this.over = 0; this.target = target; this.ghost = ghost; this.rec = null; this.sub = 0; this.line = world.line ??= racingLine(T); this.r = rng(hash(world.id) + seed * 31);
-    this.cars = entrants.map((e, i) => { const car = new Car(arcade ? sharper(arcadeSpec(e.p), e.skill) : e.p, world); car.no = i; const o = { i, name: e.name, look: e.look, car, skill: e.skill ?? null, bot: null, way: 0, lap: 0, laps: [], best: null, lapAt: 0, time: null, pos: i + 1, splits: [], split: 0, s0: 0, lost: 0, wrong: 0, cut: 0, clean: true, score: i ? null : new DriftScore(arcade) }; if (o.skill != null) { o.bot = new Bot(car, this.line, o.skill, seed * 17 + i); o.bot.base = 1; } else car.aids = arcade ? AIDS.arcade : AIDS[e.aids]?.arcade ? AIDS.relaxed : AIDS[e.aids] ?? AIDS.relaxed; return o; });
+    this.cars = entrants.map((e, i) => { const car = new Car(arcade ? sharper(arcadeSpec(e.p), e.skill) : e.p, world); car.no = i; if (damage !== 'off') car.dmg = new Damage({ feel: damage === 'full', share: i ? 0.6 : 1 }); const o = { i, name: e.name, look: e.look, car, skill: e.skill ?? null, bot: null, way: 0, lap: 0, laps: [], best: null, lapAt: 0, time: null, pos: i + 1, splits: [], split: 0, s0: 0, lost: 0, wrong: 0, cut: 0, clean: true, score: i ? null : new DriftScore(arcade) }; if (o.skill != null) { o.bot = new Bot(car, this.line, o.skill, seed * 17 + i); o.bot.base = 1; } else car.aids = arcade ? AIDS.arcade : AIDS[e.aids]?.arcade ? AIDS.relaxed : AIDS[e.aids] ?? AIDS.relaxed; return o; });
     this.me = this.cars[0]; const m = this.cars.length; this.cars.forEach((o, i) => this._grid(o, m > 1 ? (i ? i - 1 : m - 1) : 0)); this.marks = T.closed ? [1 / 3, 2 / 3, 1].map((f) => f * T.n) : [0.2, 0.4, 0.6, 0.8, 1].map((f) => 14 + f * (world.finish - 14)); this.rivals = rivals; if (this.mode === 'time' || this.mode === 'drift') this._roll();
   }
   /** Standing start: slot 0 is in front. The player starts last and has to work for it. */

@@ -1,4 +1,4 @@
-import { Soup, M, curve, clamp, lerp, smooth, smax, rbox, within } from './soup.js';
+import { Soup, M, PART, curve, clamp, lerp, smooth, smax, rbox, within } from './soup.js';
 import { CAR } from '../data/cars.js';
 
 /**
@@ -49,7 +49,7 @@ export function shell(front, body, rear, look = {}, q = 1) {
     const e = col[col.length - 1], sz = clamp(e[2], zSr, zSf); for (let r = 1; r <= nT; r++) { const t = r / nT, x = e[0] * (1 - t), z = lerp(e[2], sz, t); put([x, H(x, z), z], 3); }
     P.push(col); X.push(aux);
   }
-  const id = s.grid(P, M.paint, { aux: (c, r) => X[c][r] }), rows = P[0].length; outward(s, id[Math.floor(o.n / 2)][3 + Math.floor(nW / 2)], 0, 0);
+  s.now = PART.skin; const id = s.grid(P, M.paint, { aux: (c, r) => X[c][r] }), rows = P[0].length; outward(s, id[Math.floor(o.n / 2)][3 + Math.floor(nW / 2)], 0, 0); s.now = 0;
   if (look.bare) return Object.assign(g, { s, H, q, rs, rF, rR, hub: { f: w(zFA) + (F.open ? 0 : flareF * 0.72 - (F.sink ?? 0.015)) - (F.tw ?? 0.21) / 2, r: w(zRA) + (R.open ? 0 : flareR * 0.72 - (R.sink ?? 0.015)) - (R.tw ?? 0.23) / 2 }, tw: { f: F.tw ?? 0.21, r: R.tw ?? 0.23 } }); // only the surface, always with the same corners: for fitting a shape to pictures
   for (let c = 0; c < o.n; c++) for (let r = 0; r < rows; r++) { const v = id[c][r], i = v * 3, k = X[c][r][2]; if (k === 3 && r > 3 + nW + nS + 1) { const [x, , z] = P[c][r], d = 0.02, dx = (H(x + d, z) - H(x - d, z)) / (2 * d), dz = (H(x, z + d) - H(x, z - d)) / (2 * d), l = Math.hypot(dx, 1, dz); s.n[i] = -dx / l; s.n[i + 1] = 1 / l; s.n[i + 2] = -dz / l; } if (k === 0 && r < 2) { s.n[i] = 0; s.n[i + 1] = -1; s.n[i + 2] = 0; } } seam(s, 0);
 

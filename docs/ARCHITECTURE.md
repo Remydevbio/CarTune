@@ -22,6 +22,12 @@ Plain JavaScript modules, three.js (`three/webgpu`, falls back to WebGL2 by itse
 
 `tools/dev/par.mjs` measures the target times of the season (`src/data/par.js`) for both ways of driving; run it again after changing physics or stages. `tools/dev/pilot.js` is a scripted person with slow hands: `arcade.mjs` lets it drive single stages, `season.mjs` every event of the season against the real rivals. `tools/dev/slide.mjs` lets a driver slide round a stage and prints the drift points.
 
+## Damage
+
+`src/sim/damage.js` keeps seven numbers per car, from 0 (whole) to 1 (wrecked): four corners, two sides and the roof. Every knock from `Car._bang` adds to the zone it lands on, and one crash counts once. From these numbers come a little less power and grip, more drag and a pull to the bent side; a car at 0 drives exactly as if there were no damage. The setting *Damage* is `off`, `look` (only seen) or `full`. Rivals take 60 per cent.
+
+The picture follows in `src/car/wreck.js`. The body stays one mesh whose triangles are ordered part by part (`geometry.userData.parts`), so a whole car costs no extra draw calls. A hit moves the vertices near it, and how scratched a place is is stored in the fraction of the attribute `kind`. When a zone passes the limit of a part in `RULES`, its triangles are cut out into a mesh of their own, which hangs from its hinge and later flies off (`src/render/debris.js`). `src/car/refine.js` splits long triangles first, because a flat panel with four corners cannot be dented. `tests/damage.test.mjs` checks all of this without a browser.
+
 ## Parts and upgrades
 
 `src/data/parts.js` lists the parts by place (`PARTS`); a place belongs to a group (`GROUPS`), and a look holds one part per place. `src/car/parts.js` builds them and moves them out of each other's way. Upgrades are in `src/sim/setup.js` (`UPGRADE`, `STEPS`). Both files know how to convert saves of the first version.

@@ -7,7 +7,7 @@ import { clamp } from '../sim/rng.js';
 const dead = (x, d = 0.1) => (Math.abs(x) < d ? 0 : (x - Math.sign(x) * d) / (1 - d));
 /** Physical keys, so that WASD is ZQSD on a French keyboard. Never Ctrl: Ctrl+W closes the tab. */
 export const KEYS = { left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], gas: ['ArrowUp', 'KeyW'], brake: ['ArrowDown', 'KeyS'], hand: ['Space'], boost: ['ShiftLeft', 'ShiftRight', 'KeyN'], back: ['KeyB'] };
-const ONCE = { KeyC: 'camera', KeyR: 'rescue', KeyE: 'up', KeyQ: 'down', ControlRight: 'down', KeyG: 'gears', KeyM: 'map' }, NAV = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok', Escape: 'back' };
+const ONCE = { KeyC: 'camera', KeyR: 'rescue', KeyE: 'up', KeyQ: 'down', ControlRight: 'down', KeyG: 'gears', KeyM: 'map', ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7].flatMap((n) => [[`Digit${n}`, `view${n}`], [`Numpad${n}`, `view${n}`]])) }, NAV = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok', Escape: 'back' };
 
 /** Brings keyboard, gamepad, touch and tilt together: `ctl` for the car, `onnav` for menus, `onpress` for single presses. */
 export class Input {
@@ -35,7 +35,7 @@ export class Input {
     this.release = () => { k.up(); pair.up(); show(); }; this.steerWith = (kind) => { this.release(); tool = kind === 'buttons' ? pair : k; zone.dataset.kind = kind; }; this.steerWith(save.settings.steer);
   }
   /** A key as printed on this keyboard, if the browser knows. */
-  key(code) { return { Space: 'Space', ArrowUp: '↑', ArrowLeft: '←', ArrowDown: '↓', ArrowRight: '→', Escape: 'Esc', ShiftLeft: 'Shift' }[code] ?? this.layout?.get(code)?.toUpperCase() ?? code.replace('Key', ''); }
+  key(code) { if (code.startsWith('Digit')) return code[5]; return { Space: 'Space', ArrowUp: '↑', ArrowLeft: '←', ArrowDown: '↓', ArrowRight: '→', Escape: 'Esc', ShiftLeft: 'Shift' }[code] ?? this.layout?.get(code)?.toUpperCase() ?? code.replace('Key', ''); }
   /** Call once per picture. */
   poll(dt, speed = 0) {
     const g = (this.pad = [...(navigator.getGamepads?.() ?? [])].find((p) => p?.connected) ?? null), b = g ? g.buttons.map((q) => q.pressed) : [], edge = (i) => b[i] && !this.prev[i], v = (i) => g?.buttons[i]?.value ?? 0; if (g && (b.some(Boolean) || g.axes.some((a) => Math.abs(a) > 0.35))) this._from('pad');

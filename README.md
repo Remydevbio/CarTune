@@ -17,7 +17,8 @@ A slide charges up in three steps: blue, orange, pink. Straighten up and the cha
 - **Ten kinds of upgrades with five steps each**, five for power (engine, turbo, intake and exhaust, electronics, nitro) and five for the car (weight, suspension, brakes, gearbox, tyre rubber).
 - **15 stages**: ten circuits with laps of about a minute (race track, harbour, airfield, lake road, touge, neon city, canyon, ice, rallycross, coast) and five rally specials of two to three minutes (forest, mountain pass at night, snow, savannah, ash highlands).
 - **Coins** from races and from driving well (slides, flicks, clipped bends, overtaking) buy cars, parts and upgrades.
-- **Seven views**, five of them from outside: behind, high, drone, drift, low, bonnet and bumper.
+- **Seven views**, five of them from outside: behind, high, drone, drift, low, bonnet and bumper. Change them while driving with the camera button, a key or the pause menu.
+- **Damage**: dents, scratches, cracked glass, doors and bumpers that hang loose and fall off. A battered car is a little slower and pulls to its bent side, and is repaired after every event. It can be switched off, or set to be only seen.
 - **A season of five years** with races, duels, drift events, laps against the clock and rally specials, plus every stage on its own.
 - **Arcade driving, or a simulation** with full help, a drift aid or none. Times and points are kept apart.
 - **The toy scanner and your own 3D models**: see below.
@@ -58,7 +59,8 @@ The model needs four wheels that are separate from the body. Names are optional,
 | Hand brake (not needed for drifting) | space | A |
 | Boost | shift, N | X, B |
 | Gears by hand | Q, E | shoulder buttons |
-| Camera | C | Y |
+| Next view | C | Y |
+| One of the seven views | 1 to 7 | |
 | Back on the road | R | |
 | Pause | Esc | Start |
 

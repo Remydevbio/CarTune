@@ -30,6 +30,26 @@ Everything works without names too, but then the game has to guess. Capitals, un
 
 Use **one plain colour for the paint**, not a picture. A body with a picture on it is shown as it is, but cannot be repainted.
 
+## Parts that come off in a crash
+
+Every imported car gets dents, scratches and cracked glass. Parts that are **separate objects** with one of these names can also hang loose and fall off. Which side a part is on is read from its place, so `Door` for both doors in one object works too.
+
+| Part | The name contains |
+| --- | --- |
+| Bonnet, boot lid | `Hood` or `Bonnet`; `Trunk`, `Boot`, `Tailgate` or `Hatch` |
+| Doors | `Door` (two or four) |
+| Bumpers | `Bumper` or `Fascia` |
+| Front and rear wings of the body | `Fender` or `Quarterpanel` |
+| Mirrors, lamps | `Mirror`; `Headlight`, `Taillight` |
+| Aero parts | `Splitter` or `Lip`, `Skirt`, `Diffuser`, `Spoiler` or `Wing` |
+| Others | `Scoop`, `Exhaust`, `Bullbar`, `Roofrack` |
+
+Something that should be seen when a panel is gone gets `Under`, `Inner` or `Behind` in its name (`Under_Hood_Engine`). Without it the game puts a dark surface there. Things called `Interior`, `Seat`, `Dash`, `Liner`, `Well` or `Axle` always stay on the car.
+
+A body in one piece can be cut into panels by script: [`tools/blender/cut_panels.py`](../tools/blender/cut_panels.py) does it in Blender from a few measures. [`tools/blender/SKILL_ADDITION.md`](../tools/blender/SKILL_ADDITION.md) is the text for an AI skill that builds cars with it.
+
+Cars that were imported before version 0.5 get dents and scratches. Import the file again to get its parts.
+
 ## Export from Blender
 
 *File > Export > glTF 2.0*
